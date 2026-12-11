@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for LeadForce CRM, a crisp light B2B outbound sales agency CRM adopting Twenty's MIT-compatible UI patterns (inline-editable record tables, Kanban pipeline, slide-over record drawer, trigger-action sequences) with Firebase cloud persistence, Google Sign-In, and an Express integration health/adapter layer for Neon and Cloudflare Workers.",
+  "updatedAt":  "2026-12-11T19:09:20.353693740Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

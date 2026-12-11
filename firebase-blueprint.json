@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Operator workspace configuration and seeding state",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "operatorName": { "type": "string", "maxLength": 120 },
+        "operatorEmail": { "type": "string", "maxLength": 160 },
+        "workforceActive": { "type": "boolean" },
+        "seeded": { "type": "boolean" },
+        "neonEndpointLabel": { "type": "string", "maxLength": 160 },
+        "workerEndpointLabel": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "operatorName", "operatorEmail", "workforceActive", "seeded", "createdAt", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Agency client account such as Ryan Cahill or Alberto Crespo",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 140 },
+        "role": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "avatarUrl": { "type": "string", "maxLength": 240 },
+        "retainerMonthly": { "type": "number" },
+        "targetBookings": { "type": "number" },
+        "pipelineValue": { "type": "number" },
+        "replyRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Onboarding", "Paused"] },
+        "district": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "company", "role", "email", "retainerMonthly", "targetBookings", "pipelineValue", "replyRate", "status", "district", "createdAt", "updatedAt"]
+    },
+    "Signal": {
+      "title": "Signal",
+      "description": "B2B outbound buying signal detected in target territories",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 180 },
+        "company": { "type": "string", "maxLength": 140 },
+        "district": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Hiring", "Funding", "Tech Stack", "Expansion", "Leadership"] },
+        "confidence": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["New", "Reviewed", "Converted", "Dismissed"] },
+        "detectedLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "title", "company", "district", "category", "confidence", "summary", "status", "detectedLabel", "createdAt", "updatedAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Twenty-style B2B lead and contact record",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "firstName": { "type": "string", "maxLength": 80 },
+        "lastName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 140 },
+        "title": { "type": "string", "maxLength": 120 },
+        "district": { "type": "string", "maxLength": 100 },
+        "stage": { "type": "string", "enum": ["Signal Detected", "Qualified", "Sequenced", "Replied", "Booked"] },
+        "dealValue": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "lastActivity": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "firstName", "lastName", "email", "company", "title", "district", "stage", "dealValue", "verified", "notes", "lastActivity", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Operational work queue item, daily task, or approval item",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["Signals", "Leads", "Campaigns", "Inquiries", "Operations"] },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "status": { "type": "string", "enum": ["Pending", "In Review", "Approved", "Completed"] },
+        "dueLabel": { "type": "string", "maxLength": 60 },
+        "targetRoute": { "type": "string", "maxLength": 60 },
+        "requiresApproval": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "title", "description", "category", "priority", "status", "dueLabel", "targetRoute", "requiresApproval", "createdAt", "updatedAt"]
+    },
+    "Sequence": {
+      "title": "Sequence",
+      "description": "Trigger-action outbound workflow sequence",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "triggerType": { "type": "string", "enum": ["Signal Matched", "Lead Verified", "Inbound Reply", "Manual Enroll"] },
+        "status": { "type": "string", "enum": ["Active", "Pending Approval", "Paused", "Draft"] },
+        "enrolledCount": { "type": "number" },
+        "replyRate": { "type": "number" },
+        "steps": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "name", "triggerType", "status", "enrolledCount", "replyRate", "steps", "createdAt", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Prospect reply thread in campaign inbox",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contactName": { "type": "string", "maxLength": 140 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "maxLength": 180 },
+        "snippet": { "type": "string", "maxLength": 600 },
+        "replyDraft": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Needs Reply", "Replied", "Booked", "Archived"] },
+        "receivedLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "contactName", "contactEmail", "company", "subject", "snippet", "replyDraft", "status", "receivedLabel", "createdAt", "updatedAt"]
+    },
+    "LandingPage": {
+      "title": "LandingPage",
+      "description": "Campaign landing page performance record",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-/]+$" },
+        "status": { "type": "string", "enum": ["Live", "Draft", "Paused"] },
+        "visitors": { "type": "number" },
+        "conversions": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "title", "slug", "status", "visitors", "conversions", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Booked sales meeting or discovery call",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prospectName": { "type": "string", "maxLength": 140 },
+        "company": { "type": "string", "maxLength": 140 },
+        "scheduledFor": { "type": "string", "maxLength": 80 },
+        "meetingType": { "type": "string", "enum": ["Discovery", "Demo", "Executive Review"] },
+        "status": { "type": "string", "enum": ["Confirmed", "Rescheduled", "Completed", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "prospectName", "company", "scheduledFor", "meetingType", "status", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Client retainer billing ledger entry",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "period": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Paid", "Open", "Overdue"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "clientId", "invoiceNumber", "period", "amount", "status", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Outbound infrastructure and agency expense entry",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vendor": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Infrastructure", "Data Enrichment", "Sending Infra", "Tooling"] },
+        "amount": { "type": "number" },
+        "period": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Paid", "Scheduled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "vendor", "category", "amount", "period", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Per-operator workspace settings and starter data flag"
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Managed B2B agency client accounts"
+    },
+    "/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/Signal" },
+      "description": "Detected outbound buying signals"
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "CRM contacts and qualified pipeline leads"
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Today's Work Queue, daily tasks, and approval actions"
+    },
+    "/sequences/{sequenceId}": {
+      "schema": { "$ref": "#/entities/Sequence" },
+      "description": "Outbound trigger-action workflow sequences"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Unified campaign inbox replies"
+    },
+    "/landingPages/{pageId}": {
+      "schema": { "$ref": "#/entities/LandingPage" },
+      "description": "Client campaign landing page records"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Booked sales discovery meetings"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Client billing invoices"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Agency operating expenses"
+    }
+  }
+}
