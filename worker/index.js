@@ -1,0 +1,2 @@
+import {neon} from '@neondatabase/serverless';
+export default {async fetch(request,env){const url=new URL(request.url);if(url.pathname==='/api/health'){if(!env.DATABASE_URL)return Response.json({database:'not configured'},{status:503});try{await neon(env.DATABASE_URL)`select 1`;return Response.json({database:'reachable'});}catch{return Response.json({database:'unavailable'},{status:503});}}if(url.pathname.startsWith('/api/'))return new Response('Not implemented',{status:404});return env.ASSETS.fetch(request);}};
