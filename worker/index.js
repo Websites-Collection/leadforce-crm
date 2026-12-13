@@ -1,3 +1,4 @@
+import { neonDraft } from './neon-draft.js'
 import { ollamaChat } from './ollama.js'
 import { neon } from '@neondatabase/serverless'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
@@ -79,6 +80,7 @@ export default {
     if (!user) return reply({ error: 'owner sign-in required' }, 403)
     const path = new URL(request.url).pathname
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request)
+    if (path === '/api/neon-draft') return neonDraft(request, env)
     if (path === '/api/ollama') return ollamaChat(request, env)
     if (!env.DATABASE_URL) return reply({ database: 'not configured' }, 503)
     try {

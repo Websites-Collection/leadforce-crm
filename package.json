@@ -10,11 +10,14 @@
     "portable": "node scripts/portable.js",
     "build:cloud": "VITE_STORAGE=cloud vite build",
     "test:ollama": "node --use-env-proxy --env-file-if-exists=.env scripts/ollama-live.js",
-    "test:workflow": "npm run build:cloud && node --test checks/contact-workflow.mjs"
+    "test:workflow": "npm run build:cloud && node --test checks/contact-workflow.mjs",
+    "test:neon": "node --use-env-proxy --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/neon-live.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
+    "@neon/ai-sdk-provider": "^1.9.1",
     "@neondatabase/serverless": "^1.0.0",
+    "ai": "^7.1.5",
     "jose": "^6.3.1",
     "lucide-react": "^1.91.0",
     "ollama": "^0.6.4",

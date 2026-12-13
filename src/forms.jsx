@@ -298,7 +298,7 @@ export function Form({ item, db, close, change, del, edit, client }) {
         </p>
       )}
       {draft && import.meta.env.VITE_STORAGE === 'cloud' && (
-        <OllamaDraft
+        <AiDraft
           onInsert={(text) =>
             set((prev) => ({
               ...prev,
@@ -442,7 +442,8 @@ export function Import({ db, client, commit, close }) {
   )
 }
 
-function OllamaDraft({ onInsert }) {
+function AiDraft({ onInsert }) {
+  const [provider, setProvider] = useState('Ollama')
   const [prompt, setPrompt] = useState('')
   const [answer, setAnswer] = useState('')
   const [error, setError] = useState('')
@@ -453,7 +454,7 @@ function OllamaDraft({ onInsert }) {
     setError('')
     setAnswer('')
     try {
-      const response = await fetch('/api/ollama', {
+      const response = await fetch(provider === 'Neon' ? '/api/neon-draft' : '/api/ollama', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),
@@ -470,10 +471,15 @@ function OllamaDraft({ onInsert }) {
 
   return (
     <details>
-      <summary>Draft with Ollama</summary>
-      <p>Only this prompt goes to Ollama Cloud. Leave personal details out.</p>
+      <summary>Draft with AI</summary>
+      <label>Drafting service
+        <select value={provider} disabled={pending} onChange={e => { setProvider(e.target.value); setError(''); setAnswer('') }}>
+          <option>Ollama</option><option>Neon</option>
+        </select>
+      </label>
+      <p>Only this prompt goes to {provider}. Leave personal details out.</p>
       <label>
-        Prompt for glm-5.3-flash
+        Draft prompt
         <textarea
           rows={3}
           maxLength={4000}
@@ -497,7 +503,7 @@ function OllamaDraft({ onInsert }) {
       {answer && (
         <>
           <label>
-            Ollama reply
+            {provider} reply
             <textarea readOnly rows={6} value={answer} />
           </label>
           <button
