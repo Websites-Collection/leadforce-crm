@@ -1,0 +1,8 @@
+{
+  "name": "MY LeadForce CRM",
+  "description": "Operational B2B outbound sales agency CRM for managing client pipelines, buying signals, approvals, sequences, and integration health.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leadforce-antigravity-worker"
+version = "0.1.0"
+description = "Autonomous LeadForce CRM operations worker built with Google Antigravity SDK"
+requires-python = ">=3.11"
+dependencies = [
+  "google-antigravity>=0.1.24",
+  "httpx>=0.28.0",
+  "pydantic>=2.10.0",
+  "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+leadforce-agent = "leadforce_agent:main"
