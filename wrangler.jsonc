@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "leadforce-crm",
+  "account_id": "200605aaebdb6dd839333e94cf6527ae",
   "main": "./src/worker.ts",
   "compatibility_date": "2026-12-11",
   "compatibility_flags": ["nodejs_compat"],
@@ -20,7 +21,9 @@
     "CLOUDFLARE_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "SUPABASE_URL": "https://vmrywxbmthgvtuoxdnjh.supabase.co",
     "SENDLY_API_URL": "https://app.sendly.now/api/mcp",
-    "REQUIRE_CLOUDFLARE_ACCESS": "false"
+    "REQUIRE_CLOUDFLARE_ACCESS": "true",
+    "CF_ACCESS_AUD": "f4032acc2c4ae44c13f1c82b0ad18498a628a51cd9db7898131d9e02a4aeaa31",
+    "CF_ACCESS_TEAM_DOMAIN": "kukururu.cloudflareaccess.com"
   },
   "observability": {
     "enabled": true,
