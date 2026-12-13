@@ -58,6 +58,9 @@ function getProcessApiEnv(): LeadforceApiEnv {
 
 async function startServer() {
   const app = express();
+  // Loopback by default so the server is not reachable from the network; containers and
+  // hosted previews must set HOST=0.0.0.0.
+  const host = process.env.HOST?.trim() || '127.0.0.1';
   app.use(express.json({ limit: '256kb', strict: false }));
 
   app.get('/api/auth/me', async (req, res) => {
@@ -210,7 +213,11 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        // Vite's hot-reload socket is separate from Express and needs the same host.
+        ...(process.env.DISABLE_HMR === 'true' ? {} : { hmr: { host } }),
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -270,8 +277,8 @@ async function startServer() {
   );
 
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`LeadForce CRM server listening on port ${port}`);
+  app.listen(port, host, () => {
+    console.log(`LeadForce CRM server listening on http://${host}:${port}`);
   });
 }
 
