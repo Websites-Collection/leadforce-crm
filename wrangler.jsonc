@@ -17,6 +17,14 @@
   "placement": {
     "region": "aws:us-east-1"
   },
+  "access": {
+    "dev": {
+      "aud": "f4032acc2c4ae44c13f1c82b0ad18498a628a51cd9db7898131d9e02a4aeaa31",
+      "identity": {
+        "email": "alfred.virtualsolutions@gmail.com"
+      }
+    }
+  },
   "vars": {
     "CLOUDFLARE_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "SUPABASE_URL": "https://vmrywxbmthgvtuoxdnjh.supabase.co",
@@ -30,18 +38,18 @@
     "head_sampling_rate": 1,
     "redact_query_string": false,
     "logs": {
-      "enabled": true,
+      "enabled": false,
       "head_sampling_rate": 1,
       "invocation_logs": true,
       "persist": true
     },
     "traces": {
-      "enabled": true,
+      "enabled": false,
       "head_sampling_rate": 1,
       "persist": true
     },
     "issues": {
-      "enabled": true
+      "enabled": false
     }
   }
 }
