@@ -14,3 +14,9 @@ The authenticated Access subject owns one JSONB document, limited to 4 MB per up
 Set OLLAMA_API_KEY as a server-only Worker secret alongside DATABASE_URL. For development, use the server environment or the ignored .env file. Never use a VITE_ prefix. With Node 24 run `npm run test:ollama` to make one live request through the same handler as the authenticated POST /api/ollama route. This test calls the handler directly, without an Access login or Neon connection.
 
 In the cloud build, open Approvals, add a draft and expand **Draft with Ollama**. Only the entered prompt goes to glm-5.3-flash. Review the reply before inserting it. Insertion appends to the message and leaves saving and approval to the owner. The offline edition does not include this integration.
+
+## Staging verification
+
+The staging Worker name is `leadforce-crm-staging`. A dedicated Cloudflare Access application was created for its workers.dev hostname using the existing LeadForce owner policy. The Worker bundle passed a Wrangler dry run. Hosted sign-in, sign-out and database verification are pending. The private repository branch is `staging/owner-contact-workflow`.
+
+The browser workflow test downloads a JSON backup through Settings, restores it into an empty disposable database through the same interface, refreshes, and confirms the original contact is searchable. It uses no hosted database credentials.
