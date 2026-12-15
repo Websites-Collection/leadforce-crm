@@ -33,6 +33,20 @@
     "CF_ACCESS_AUD": "f4032acc2c4ae44c13f1c82b0ad18498a628a51cd9db7898131d9e02a4aeaa31",
     "CF_ACCESS_TEAM_DOMAIN": "kukururu.cloudflareaccess.com"
   },
+  // Used by `wrangler preview` (Workers Builds on pull-request branches). Previews use no
+  // production data services (Supabase, Sendly) and keep Cloudflare Access enforcement on,
+  // so an unauthenticated preview URL answers 403 on every /api route instead of running open.
+  "previews": {
+    "vars": {
+      "CLOUDFLARE_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "REQUIRE_CLOUDFLARE_ACCESS": "true",
+      "CF_ACCESS_AUD": "f4032acc2c4ae44c13f1c82b0ad18498a628a51cd9db7898131d9e02a4aeaa31",
+      "CF_ACCESS_TEAM_DOMAIN": "kukururu.cloudflareaccess.com"
+    },
+    "ai": {
+      "binding": "AI"
+    }
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
