@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { isPlainObject, type ApiResult, type LeadforceApiEnv } from './leadforceApi.ts';
+import { shouldRequireCloudflareAccess } from './cloudflareAccess.ts';
 
 export interface ScrapedLeadInput {
   lead_id: string | number;
@@ -90,6 +91,11 @@ async function runAtomically(db: SqlExecutor, statements: SqlStatement[]): Promi
   for (const statement of statements) {
     await db.query(statement.text, statement.params ?? []);
   }
+}
+
+/** Escapes LIKE/ILIKE wildcards so user search text is matched literally. */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
 function cleanStr(val: unknown, fallback = '', maxLen = 300): string {
@@ -223,10 +229,6 @@ const INGEST_TABLE_STATEMENTS: SqlStatement[] = [
   },
 ];
 
-function isAccessEnforced(env: LeadforceApiEnv): boolean {
-  return env.REQUIRE_CLOUDFLARE_ACCESS?.trim().toLowerCase() === 'true';
-}
-
 export async function handleLeadsIngest(
   rawBody: unknown,
   env: LeadforceApiEnv,
@@ -239,7 +241,7 @@ export async function handleLeadsIngest(
     if (!provided || !(await constantTimeSecretMatch(provided, expectedKey))) {
       return { status: 401, body: { error: 'Unauthorized: invalid or missing Bearer token.' } };
     }
-  } else if (!isAccessEnforced(env)) {
+  } else if (!shouldRequireCloudflareAccess(env)) {
     // Fail closed: without a bearer key, only callers already vetted by Cloudflare Access may write.
     return {
       status: 503,
@@ -436,7 +438,7 @@ export async function handleLeadsList(
       conditions.push(`UPPER(COALESCE(state, '')) = $${params.length}`);
     }
     if (searchFilter) {
-      params.push(`%${searchFilter}%`);
+      params.push(`%${escapeLikePattern(searchFilter)}%`);
       const idx = params.length;
       conditions.push(
         `(COALESCE(name, '') ILIKE $${idx} OR COALESCE(email, '') ILIKE $${idx} OR COALESCE(employer, '') ILIKE $${idx} OR COALESCE(job_title, '') ILIKE $${idx})`,

@@ -16,6 +16,7 @@ import {
   handleLeadsList,
   handleScraperCrawlTrigger,
 } from './src/shared/leadsIngest.ts';
+import { checkMutationRequest } from './src/shared/requestGuards.ts';
 import {
   resolveAccessIdentity,
   shouldRequireCloudflareAccess,
@@ -30,6 +31,11 @@ const envPaths = [
 ].filter((envPath) => fs.existsSync(envPath));
 if (envPaths.length > 0) {
   dotenv.config({ path: envPaths, quiet: true });
+}
+
+function isLoopbackHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
 }
 
 function getProcessApiEnv(): LeadforceApiEnv {
@@ -50,7 +56,10 @@ function getProcessApiEnv(): LeadforceApiEnv {
     CLOUDFLARE_WORKER_URL: process.env.CLOUDFLARE_WORKER_URL,
     INGEST_API_KEY: process.env.INGEST_API_KEY,
     CRAWL_API_URL: process.env.CRAWL_API_URL,
-    REQUIRE_CLOUDFLARE_ACCESS: process.env.REQUIRE_CLOUDFLARE_ACCESS,
+    // Fails closed like the Worker; only the loopback dev server defaults to open.
+    REQUIRE_CLOUDFLARE_ACCESS:
+      process.env.REQUIRE_CLOUDFLARE_ACCESS ??
+      (isLoopbackHost(process.env.HOST?.trim() || '127.0.0.1') ? 'false' : undefined),
     CF_ACCESS_AUD: process.env.CF_ACCESS_AUD,
     CF_ACCESS_TEAM_DOMAIN: process.env.CF_ACCESS_TEAM_DOMAIN,
   };
@@ -61,6 +70,20 @@ async function startServer() {
   // Loopback by default so the server is not reachable from the network; containers and
   // hosted previews must set HOST=0.0.0.0.
   const host = process.env.HOST?.trim() || '127.0.0.1';
+  app.use('/api', (req, res, next) => {
+    const rejected = checkMutationRequest({
+      method: req.method,
+      origin: req.header('origin') ?? null,
+      host: req.header('host') ?? '',
+      contentType: req.header('content-type') ?? null,
+      hasBody: Boolean(req.header('transfer-encoding')) || Number(req.header('content-length') ?? 0) > 0,
+    });
+    if (rejected) {
+      res.status(rejected.status).json(rejected.body);
+      return;
+    }
+    next();
+  });
   app.use(express.json({ limit: '256kb', strict: false }));
 
   app.get('/api/auth/me', async (req, res) => {

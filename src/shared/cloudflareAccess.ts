@@ -61,8 +61,15 @@ function extractCookieToken(cookieHeader: string | null, name: string): string |
   return null;
 }
 
+const ACCESS_DISABLED_VALUES = new Set(['false', '0', 'off', 'no']);
+
+/**
+ * Fails closed: Access is required unless REQUIRE_CLOUDFLARE_ACCESS is explicitly switched off
+ * (false/0/off/no), so a missing or mistyped variable can never leave the API open.
+ */
 export function shouldRequireCloudflareAccess(env: LeadforceApiEnv): boolean {
-  return env.REQUIRE_CLOUDFLARE_ACCESS?.trim().toLowerCase() === 'true';
+  const value = env.REQUIRE_CLOUDFLARE_ACCESS?.trim().toLowerCase();
+  return !value || !ACCESS_DISABLED_VALUES.has(value);
 }
 
 export async function resolveAccessIdentity(

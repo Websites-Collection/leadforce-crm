@@ -18,11 +18,15 @@ function makeHeaders(map: Record<string, string> = {}) {
   };
 }
 
-test('shouldRequireCloudflareAccess only enables strict mode for "true"', () => {
-  assert.equal(shouldRequireCloudflareAccess({}), false);
-  assert.equal(shouldRequireCloudflareAccess({ REQUIRE_CLOUDFLARE_ACCESS: 'false' }), false);
+test('shouldRequireCloudflareAccess fails closed unless explicitly switched off', () => {
+  assert.equal(shouldRequireCloudflareAccess({}), true);
+  assert.equal(shouldRequireCloudflareAccess({ REQUIRE_CLOUDFLARE_ACCESS: '' }), true);
+  assert.equal(shouldRequireCloudflareAccess({ REQUIRE_CLOUDFLARE_ACCESS: 'tru' }), true);
   assert.equal(shouldRequireCloudflareAccess({ REQUIRE_CLOUDFLARE_ACCESS: 'true' }), true);
   assert.equal(shouldRequireCloudflareAccess({ REQUIRE_CLOUDFLARE_ACCESS: ' TRUE ' }), true);
+  for (const off of ['false', 'FALSE', ' 0 ', 'off', 'no']) {
+    assert.equal(shouldRequireCloudflareAccess({ REQUIRE_CLOUDFLARE_ACCESS: off }), false, off);
+  }
 });
 
 test('resolveAccessIdentity resolves native ctx.access and enforces optional CF_ACCESS_AUD', async () => {

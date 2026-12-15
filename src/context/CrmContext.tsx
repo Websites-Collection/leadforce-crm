@@ -195,6 +195,12 @@ const CrmContext = createContext<CrmContextValue | null>(null);
 const LOCAL_MODE_STORAGE_KEY = 'leadforce_local_mode_v1';
 const LOCAL_DATA_STORAGE_KEY = 'leadforce_local_workspace_v1';
 const LEGACY_DEMO_STORAGE_KEY = 'leadforce_demo_mode';
+const LOCAL_OPERATOR_UID = 'local_operator';
+
+/** Each signed-in identity gets its own workspace slot; the anonymous operator keeps the legacy key. */
+function localWorkspaceStorageKey(uid: string): string {
+  return uid === LOCAL_OPERATOR_UID ? LOCAL_DATA_STORAGE_KEY : `${LOCAL_DATA_STORAGE_KEY}:${uid}`;
+}
 
 interface PersistedLocalWorkspace {
   workspace: WorkspaceConfig;
@@ -259,11 +265,11 @@ function writeLocalModeFlag(enabled: boolean): void {
   }
 }
 
-function readPersistedLocalWorkspace(): PersistedLocalWorkspace {
+function readPersistedLocalWorkspace(uid: string = LOCAL_OPERATOR_UID): PersistedLocalWorkspace {
   const empty = createEmptyLocalWorkspace();
   if (typeof window === 'undefined') return empty;
   try {
-    const raw = window.localStorage.getItem(LOCAL_DATA_STORAGE_KEY);
+    const raw = window.localStorage.getItem(localWorkspaceStorageKey(uid));
     if (!raw) return empty;
     const parsed = JSON.parse(raw) as Partial<PersistedLocalWorkspace>;
     return {
@@ -284,10 +290,10 @@ function readPersistedLocalWorkspace(): PersistedLocalWorkspace {
   }
 }
 
-function writePersistedLocalWorkspace(data: PersistedLocalWorkspace): void {
+function writePersistedLocalWorkspace(uid: string, data: PersistedLocalWorkspace): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(LOCAL_DATA_STORAGE_KEY, JSON.stringify(data));
+    window.localStorage.setItem(localWorkspaceStorageKey(uid), JSON.stringify(data));
   } catch {
     // Ignore storage quota errors
   }
@@ -295,7 +301,7 @@ function writePersistedLocalWorkspace(data: PersistedLocalWorkspace): void {
 
 function createLocalUser(): User {
   return {
-    uid: 'local_operator',
+    uid: LOCAL_OPERATOR_UID,
     displayName: 'Workspace Operator',
     email: '',
   } as User;
@@ -346,7 +352,9 @@ async function dispatchWorkerSync(action: string, entity: string, summary: strin
 export function CrmProvider({ children }: { children: React.ReactNode }) {
   const [isLocalMode, setIsLocalMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    const autostart = new URLSearchParams(window.location.search).get('autostart') === '1';
+    // Dev-only shortcut: a crafted link must not flip a production build into local mode.
+    const autostart =
+      import.meta.env.DEV && new URLSearchParams(window.location.search).get('autostart') === '1';
     if (autostart) {
       writeLocalModeFlag(true);
       return true;
@@ -642,9 +650,9 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
           userUuid?: string;
         };
         if (!active || !data.authenticated || !data.email) return;
-        const local = readPersistedLocalWorkspace();
         const displayName = data.name?.trim() || data.email.split('@')[0] || 'Access Operator';
         const uid = data.userUuid?.trim() || `cf_access_${sanitizeSlug(data.email)}`;
+        const local = readPersistedLocalWorkspace(uid);
         writeLocalModeFlag(true);
         setIsLocalMode(true);
         setUser({
@@ -899,8 +907,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isLocalMode || !workspace) return;
-    writePersistedLocalWorkspace({
+    if (!isLocalMode || !workspace || !user) return;
+    writePersistedLocalWorkspace(user.uid, {
       workspace,
       clients: clients.filter((c) => !c.id.startsWith('neon_src_')),
       signals,
@@ -915,6 +923,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     });
   }, [
     isLocalMode,
+    user,
     workspace,
     clients,
     signals,
@@ -1601,6 +1610,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({
           mode,
           context,
+          // Only the briefing supports follow-ups, which need the interaction to be stored.
+          ...(mode === 'briefing' ? { store: true } : {}),
           ...(options?.previousInteractionId
             ? { previousInteractionId: options.previousInteractionId }
             : {}),

@@ -123,7 +123,7 @@ test('handleAgentRun calls Gemini Interactions API with structured output and pr
   assert.equal(calls.length, 1);
   assert.equal(calls[0].model, 'gemini-4-hydrogen');
   assert.equal(calls[0].previous_interaction_id, 'int_prev_000');
-  assert.equal(calls[0].store, true);
+  assert.equal(calls[0].store, true); // follow-ups always need a stored interaction
   assert.deepEqual(calls[0].generation_config, { thinking_level: 'high' });
   assert.equal((calls[0].response_format as { mime_type?: string }).mime_type, 'application/json');
 
@@ -467,4 +467,21 @@ test('handleIntegrationsHealth reports all 5 integrations in Standby when unconf
     ['neon', 'local-agent', 'sendly', 'supabase', 'cloudflare'],
   );
   assert.ok(body.items.every((i) => i.state === 'Standby' && i.configured === false));
+});
+
+test('handleAgentRun only stores Gemini interactions when the caller opts in', async () => {
+  const stored: unknown[] = [];
+  const client = {
+    interactions: {
+      async create(params: Record<string, unknown>) {
+        stored.push(params.store);
+        return { id: 'int_1', output_text: JSON.stringify({ summary: 's', recommendations: ['r'] }) };
+      },
+    },
+  };
+  const ctx = { clients: [] };
+  await handleAgentRun({ mode: 'briefing', context: ctx }, {}, undefined, client as never);
+  await handleAgentRun({ mode: 'briefing', context: ctx, store: false }, {}, undefined, client as never);
+  await handleAgentRun({ mode: 'briefing', context: ctx, store: true }, {}, undefined, client as never);
+  assert.deepEqual(stored, [false, false, true]);
 });
