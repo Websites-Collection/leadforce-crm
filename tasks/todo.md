@@ -15,9 +15,8 @@
 - Deploy note: Access now defaults ON when the var is unset; wrangler.jsonc already sets it to "true"
 - `.harnesskit/` logs are gitignored
 
-# Move leadforce-crm to Gentle Freedom (d8213f05...)
-- [x] wrangler.jsonc account_id -> Gentle Freedom; python-agent + .env.example default URL -> leadforce-crm.gentle-freedom.workers.dev
-- [ ] (user, dashboard) Connect GitHub Workers Builds for leadforce-crm in Gentle Freedom, then merge this PR
-- [ ] (user) Re-create secrets in the new account: NEON_DATABASE_URL, INGEST_API_KEY, GEMINI_API_KEY and any others set on the old Worker
-- [ ] (user) Confirm the Access app / CF_ACCESS_AUD / team domain kukururu.cloudflareaccess.com cover the new hostname
-- [ ] Re-point scrapers/callers at https://leadforce-crm.gentle-freedom.workers.dev; retire the old Worker last
+# Account decision (Gentle Freedom move reverted)
+- leadforce-crm stays on the Alfred account (200605aa...), where its Workers Build is connected.
+- Gentle Freedom (d8213f05...) keeps its own Workers untouched, including twenty-crm-cloud (Twenty CRM proxy).
+- The python-agent syncs LeadForce leads to the Twenty CRM at https://twenty-crm-cloud.gentle-freedom.workers.dev (kept as the default).
+- Twenty still needs REDIS_URL (or ROUTING_MODE=vpc) and TWENTY_API_KEY before sync works (user, dashboard).

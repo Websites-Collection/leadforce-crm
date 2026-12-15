@@ -34,7 +34,7 @@ import twenty_sync
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
-DEFAULT_API_URL = "https://leadforce-crm.gentle-freedom.workers.dev"
+DEFAULT_API_URL = "https://leadforce-crm.alfred-virtualsolutions.workers.dev"
 DEFAULT_TWENTY_URL = "https://twenty-crm-cloud.gentle-freedom.workers.dev"
 AI_STUDIO_KEYS_URL = "https://aistudio.google.com/app/api-keys"
 
