@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "leadforce-crm",
-  "account_id": "200605aaebdb6dd839333e94cf6527ae",
+  "account_id": "d8213f0580c29027992daeaf1d7e65e7",
   "main": "./src/worker.ts",
   "compatibility_date": "2026-12-11",
   "compatibility_flags": ["nodejs_compat"],

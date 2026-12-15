@@ -14,3 +14,10 @@
 - Not browser-tested: localStorage per-user key and dev-only autostart (type-checked + built only)
 - Deploy note: Access now defaults ON when the var is unset; wrangler.jsonc already sets it to "true"
 - `.harnesskit/` logs are gitignored
+
+# Move leadforce-crm to Gentle Freedom (d8213f05...)
+- [x] wrangler.jsonc account_id -> Gentle Freedom; python-agent + .env.example default URL -> leadforce-crm.gentle-freedom.workers.dev
+- [ ] (user, dashboard) Connect GitHub Workers Builds for leadforce-crm in Gentle Freedom, then merge this PR
+- [ ] (user) Re-create secrets in the new account: NEON_DATABASE_URL, INGEST_API_KEY, GEMINI_API_KEY and any others set on the old Worker
+- [ ] (user) Confirm the Access app / CF_ACCESS_AUD / team domain kukururu.cloudflareaccess.com cover the new hostname
+- [ ] Re-point scrapers/callers at https://leadforce-crm.gentle-freedom.workers.dev; retire the old Worker last

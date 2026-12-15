@@ -35,7 +35,7 @@ import httpx
 from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_API_URL = "https://leadforce-crm.alfred-virtualsolutions.workers.dev"
+DEFAULT_API_URL = "https://leadforce-crm.gentle-freedom.workers.dev"
 DEFAULT_CRAWL_API_URL = "http://127.0.0.1:8787"
 
 
