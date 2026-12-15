@@ -226,6 +226,7 @@ test('handleLeadsIngest writes a whole batch in one transaction with constant st
   assert.equal(transactions.length, 1);
   assert.equal(transactions[0].length, 4); // 2 DDL + run row + leads
   assert.equal(queries.length, 1); // single mirror statement for all 500 leads
+  assert.match(queries[0], /ON CONFLICT DO NOTHING/); // tolerate the leads(LOWER(email)) unique index
   assert.equal((res.body as { received: number }).received, 500);
 });
 

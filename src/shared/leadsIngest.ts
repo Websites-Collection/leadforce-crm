@@ -353,6 +353,7 @@ export async function handleLeadsIngest(
        FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $7::text[])
          AS u(name, email, state, employer, source_url, qualification_status)
        WHERE NOT EXISTS (SELECT 1 FROM leads l WHERE LOWER(l.email) = LOWER(u.email))
+       ON CONFLICT DO NOTHING
        RETURNING id`,
       [
         mirrorLeads.map((lead) => lead.lead_name),
