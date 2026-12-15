@@ -53,8 +53,15 @@ export interface DistrictAggregateRow {
   verifiedLeads: number;
 }
 
+export interface SqlStatement {
+  text: string;
+  params?: unknown[];
+}
+
 export interface SqlExecutor {
   query(text: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
+  /** Runs all statements atomically in one round trip. Optional: tests and simple executors may omit it. */
+  transaction?(statements: SqlStatement[]): Promise<Record<string, unknown>[][]>;
 }
 
 function createNeonExecutor(dsn: string): SqlExecutor {
@@ -64,7 +71,25 @@ function createNeonExecutor(dsn: string): SqlExecutor {
       const rows = await sql.query(text, params);
       return Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [];
     },
+    async transaction(statements: SqlStatement[]): Promise<Record<string, unknown>[][]> {
+      const results = await sql.transaction((txn) =>
+        statements.map((statement) => txn.query(statement.text, statement.params ?? [])),
+      );
+      return (results as unknown[]).map((rows) =>
+        Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [],
+      );
+    },
   };
+}
+
+async function runAtomically(db: SqlExecutor, statements: SqlStatement[]): Promise<void> {
+  if (db.transaction) {
+    await db.transaction(statements);
+    return;
+  }
+  for (const statement of statements) {
+    await db.query(statement.text, statement.params ?? []);
+  }
 }
 
 function cleanStr(val: unknown, fallback = '', maxLen = 300): string {
@@ -82,6 +107,8 @@ function cleanInt(val: unknown, fallback = 0): number {
   }
   return fallback;
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function constantTimeSecretMatch(provided: string, expected: string): Promise<boolean> {
   const enc = new TextEncoder();
@@ -134,6 +161,9 @@ export function validateScraperIngestPayload(
         error: `leads[${i}] requires lead_id, lead_name, and lead_email.`,
       };
     }
+    if (!EMAIL_PATTERN.test(lead_email)) {
+      return { ok: false, error: `leads[${i}].lead_email is not a valid email address.` };
+    }
     leads.push({
       lead_id,
       lead_name,
@@ -160,8 +190,9 @@ export function validateScraperIngestPayload(
   };
 }
 
-async function ensureIngestTables(db: SqlExecutor): Promise<void> {
-  await db.query(`
+const INGEST_TABLE_STATEMENTS: SqlStatement[] = [
+  {
+    text: `
     CREATE TABLE IF NOT EXISTS leadforce_scraper_runs (
       scraper_run_id TEXT PRIMARY KEY,
       client_id TEXT NOT NULL,
@@ -170,8 +201,10 @@ async function ensureIngestTables(db: SqlExecutor): Promise<void> {
       rejected_count INTEGER NOT NULL DEFAULT 0,
       received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
-  `);
-  await db.query(`
+  `,
+  },
+  {
+    text: `
     CREATE TABLE IF NOT EXISTS leadforce_ingested_leads (
       id TEXT PRIMARY KEY,
       scraper_run_id TEXT NOT NULL REFERENCES leadforce_scraper_runs(scraper_run_id) ON DELETE CASCADE,
@@ -186,7 +219,12 @@ async function ensureIngestTables(db: SqlExecutor): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (scraper_run_id, lead_id)
     )
-  `);
+  `,
+  },
+];
+
+function isAccessEnforced(env: LeadforceApiEnv): boolean {
+  return env.REQUIRE_CLOUDFLARE_ACCESS?.trim().toLowerCase() === 'true';
 }
 
 export async function handleLeadsIngest(
@@ -201,6 +239,15 @@ export async function handleLeadsIngest(
     if (!provided || !(await constantTimeSecretMatch(provided, expectedKey))) {
       return { status: 401, body: { error: 'Unauthorized: invalid or missing Bearer token.' } };
     }
+  } else if (!isAccessEnforced(env)) {
+    // Fail closed: without a bearer key, only callers already vetted by Cloudflare Access may write.
+    return {
+      status: 503,
+      body: {
+        error:
+          'Lead ingest is disabled: set INGEST_API_KEY (or enable REQUIRE_CLOUDFLARE_ACCESS) before accepting scraper batches.',
+      },
+    };
   }
 
   const validated = validateScraperIngestPayload(rawBody);
@@ -217,15 +264,24 @@ export async function handleLeadsIngest(
     };
   }
 
-  const { scraper_run_id, client_id, leads, not_delivered } = validated.payload;
+  const { scraper_run_id, client_id, not_delivered } = validated.payload;
   const manualReview = not_delivered?.manual_review ?? 0;
   const rejected = not_delivered?.rejected ?? 0;
 
-  try {
-    await ensureIngestTables(db);
+  // Later duplicates of a lead_id replace earlier ones (a single INSERT .. ON CONFLICT
+  // cannot touch the same row twice).
+  const byLeadId = new Map<string, ScrapedLeadInput>();
+  for (const lead of validated.payload.leads) {
+    byLeadId.set(String(lead.lead_id), lead);
+  }
+  const leads = Array.from(byLeadId.values());
 
-    await db.query(
-      `INSERT INTO leadforce_scraper_runs (scraper_run_id, client_id, delivered_count, manual_review_count, rejected_count, received_at)
+  try {
+    // One atomic round trip: tables, run row and every lead. A failure leaves nothing half-written.
+    await runAtomically(db, [
+      ...INGEST_TABLE_STATEMENTS,
+      {
+        text: `INSERT INTO leadforce_scraper_runs (scraper_run_id, client_id, delivered_count, manual_review_count, rejected_count, received_at)
        VALUES ($1, $2, $3, $4, $5, NOW())
        ON CONFLICT (scraper_run_id) DO UPDATE SET
          client_id = EXCLUDED.client_id,
@@ -233,18 +289,17 @@ export async function handleLeadsIngest(
          manual_review_count = EXCLUDED.manual_review_count,
          rejected_count = EXCLUDED.rejected_count,
          received_at = NOW()`,
-      [scraper_run_id, client_id, leads.length, manualReview, rejected],
-    );
-
-    let insertedIntoLeads = 0;
-    for (const lead of leads) {
-      const ingestId = `${scraper_run_id}:${lead.lead_id}`;
-      await db.query(
-        `INSERT INTO leadforce_ingested_leads (
+        params: [scraper_run_id, client_id, leads.length, manualReview, rejected],
+      },
+      {
+        text: `INSERT INTO leadforce_ingested_leads (
            id, scraper_run_id, client_id, lead_id, lead_name, lead_email,
            school_district, state, source_url, qualification_status
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         SELECT u.lead_id_key, $2::text, $3::text, u.lead_id, u.lead_name, u.lead_email,
+                u.school_district, u.state, u.source_url, u.qualification_status
+         FROM unnest($1::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[])
+           AS u(lead_id_key, lead_id, lead_name, lead_email, school_district, state, source_url, qualification_status)
          ON CONFLICT (scraper_run_id, lead_id) DO UPDATE SET
            lead_name = EXCLUDED.lead_name,
            lead_email = EXCLUDED.lead_email,
@@ -252,71 +307,93 @@ export async function handleLeadsIngest(
            state = EXCLUDED.state,
            source_url = EXCLUDED.source_url,
            qualification_status = EXCLUDED.qualification_status`,
-        [
-          ingestId,
+        params: [
+          leads.map((lead) => `${scraper_run_id}:${lead.lead_id}`),
           scraper_run_id,
           client_id,
-          String(lead.lead_id),
-          lead.lead_name,
-          lead.lead_email,
-          lead.school_district,
-          lead.state,
-          lead.source_url,
-          lead.qualification_status,
+          leads.map((lead) => String(lead.lead_id)),
+          leads.map((lead) => lead.lead_name),
+          leads.map((lead) => lead.lead_email),
+          leads.map((lead) => lead.school_district),
+          leads.map((lead) => lead.state),
+          leads.map((lead) => lead.source_url),
+          leads.map((lead) => lead.qualification_status),
         ],
-      );
-
-      // Mirror into primary public.leads table when present without duplicating email
-      try {
-        const existing = await db.query(
-          `SELECT id FROM leads WHERE LOWER(email) = LOWER($1) LIMIT 1`,
-          [lead.lead_email],
-        );
-        if (existing.length === 0) {
-          const emailStatus = lead.qualification_status === 'verified' ? 'valid' : lead.qualification_status;
-          const leadStatus = lead.qualification_status === 'verified' ? 'QUALIFIED' : 'NEW';
-          await db.query(
-            `INSERT INTO leads (name, email, email_status, status, state, employer, audience, source_url, source_list)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-            [
-              lead.lead_name,
-              lead.lead_email,
-              emailStatus,
-              leadStatus,
-              lead.state || null,
-              lead.school_district || null,
-              'K-12',
-              lead.source_url || null,
-              `${client_id}:${scraper_run_id}`,
-            ],
-          );
-          insertedIntoLeads += 1;
-        }
-      } catch {
-        // Primary `leads` table mirror is best-effort if schema differs
-      }
-    }
-
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        storedIn: 'neon',
-        scraper_run_id,
-        client_id,
-        received: leads.length,
-        insertedIntoLeads,
-        not_delivered: {
-          manual_review: manualReview,
-          rejected,
-        },
-        receivedAt: new Date().toISOString(),
       },
-    };
+    ]);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to persist scraper batch';
-    return { status: 500, body: { error: message } };
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'leads_ingest_failed',
+        scraper_run_id,
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    return { status: 500, body: { error: 'Failed to persist scraper batch.' } };
   }
+
+  // Mirror into the primary `leads` table. Kept separate (and reported) because that table's
+  // schema is owned elsewhere; a mismatch must not roll back the ingest above.
+  let insertedIntoLeads = 0;
+  let mirrorError: string | undefined;
+  const seenEmails = new Set<string>();
+  const mirrorLeads = leads.filter((lead) => {
+    if (seenEmails.has(lead.lead_email)) return false;
+    seenEmails.add(lead.lead_email);
+    return true;
+  });
+  try {
+    const inserted = await db.query(
+      `INSERT INTO leads (name, email, email_status, status, state, employer, audience, source_url, source_list)
+       SELECT u.name, u.email,
+              CASE WHEN u.qualification_status = 'verified' THEN 'valid' ELSE u.qualification_status END,
+              CASE WHEN u.qualification_status = 'verified' THEN 'QUALIFIED' ELSE 'NEW' END,
+              NULLIF(u.state, ''), NULLIF(u.employer, ''), 'K-12', NULLIF(u.source_url, ''), $6::text
+       FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $7::text[])
+         AS u(name, email, state, employer, source_url, qualification_status)
+       WHERE NOT EXISTS (SELECT 1 FROM leads l WHERE LOWER(l.email) = LOWER(u.email))
+       RETURNING id`,
+      [
+        mirrorLeads.map((lead) => lead.lead_name),
+        mirrorLeads.map((lead) => lead.lead_email),
+        mirrorLeads.map((lead) => lead.state),
+        mirrorLeads.map((lead) => lead.school_district),
+        mirrorLeads.map((lead) => lead.source_url),
+        `${client_id}:${scraper_run_id}`,
+        mirrorLeads.map((lead) => lead.qualification_status),
+      ],
+    );
+    insertedIntoLeads = inserted.length;
+  } catch (err) {
+    mirrorError = 'Mirror into leads table failed; ingested rows are stored in leadforce_ingested_leads.';
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'leads_mirror_failed',
+        scraper_run_id,
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  }
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      storedIn: 'neon',
+      scraper_run_id,
+      client_id,
+      received: leads.length,
+      insertedIntoLeads,
+      ...(mirrorError ? { mirrorError } : {}),
+      not_delivered: {
+        manual_review: manualReview,
+        rejected,
+      },
+      receivedAt: new Date().toISOString(),
+    },
+  };
 }
 
 export async function handleLeadsList(
@@ -450,9 +527,57 @@ export async function handleLeadsList(
       },
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to query Neon leads';
-    return { status: 500, body: { error: message } };
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'leads_list_failed',
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    return { status: 500, body: { error: 'Failed to query leads.' } };
   }
+}
+
+/**
+ * Rejects crawl targets that point at the machine or network the crawler runs in. This blocks
+ * literal internal addresses and well-known internal names; it cannot stop a public hostname
+ * that resolves to a private IP (DNS rebinding), so the crawl service must also enforce egress rules.
+ */
+export function isDisallowedCrawlHost(parsed: URL): boolean {
+  if (parsed.username || parsed.password) return true;
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  if (!host) return true;
+
+  if (host.startsWith('[')) {
+    // IPv6 literal: only global unicast (2000::/3) is allowed; this rejects loopback, ULA,
+    // link-local and IPv4-mapped forms.
+    return !/^\[[23][0-9a-f]{0,3}:/.test(host);
+  }
+
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 192 && b === 0) ||
+      (a === 198 && (b === 18 || b === 19))
+    );
+  }
+
+  return (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    !host.includes('.')
+  );
 }
 
 export async function handleScraperCrawlTrigger(
@@ -470,6 +595,9 @@ export async function handleScraperCrawlTrigger(
     const parsed = new URL(targetUrl);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return { status: 400, body: { error: 'url must use http or https.' } };
+    }
+    if (isDisallowedCrawlHost(parsed)) {
+      return { status: 400, body: { error: 'url must point to a public host.' } };
     }
   } catch {
     return { status: 400, body: { error: 'url is not a valid URL.' } };
@@ -507,7 +635,13 @@ export async function handleScraperCrawlTrigger(
     }
     return { status: upstream.ok ? 200 : upstream.status, body };
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Crawl API unreachable';
-    return { status: 502, body: { error: message } };
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'crawl_trigger_failed',
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    return { status: 502, body: { error: 'Crawl API unreachable.' } };
   }
 }
