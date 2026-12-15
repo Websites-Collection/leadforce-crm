@@ -3,7 +3,7 @@
 Autonomous Python agent sidecar for **LeadForce CRM** built with `google-antigravity`.
 
 ## Capabilities
-- Connects to LeadForce CRM's live Cloudflare Worker (`https://leadforce-crm.gentle-freedom.workers.dev`) or local server (`http://localhost:3000`) via custom tools (`get_crm_health`, `run_crm_briefing`, `score_crm_record`, `dispatch_crm_sync`).
+- Connects to LeadForce CRM's live Cloudflare Worker (`https://leadforce-crm.alfred-virtualsolutions.workers.dev`) or local server (`http://localhost:3000`) via custom tools (`get_crm_health`, `run_crm_briefing`, `score_crm_record`, `dispatch_crm_sync`).
 - Chains stateful `previousInteractionId` turns across the Gemini Interactions API (`POST /api/agent/run`) and evaluates signals/contacts via the calibrated Gemini Decisions API (`POST /api/agent/score`).
 - Automatically loads workspace Agent Skills from `../.agents/skills` (including the cloned Twenty skills: `create-app`, `develop-app`, `manage-app`, `publish-app`, `use-twenty-mcp`).
 - Enforces structured `CrmOpsReport` Pydantic output, session `BudgetConfig` limits, and conservative tool safety policies (`run_command` denied).
