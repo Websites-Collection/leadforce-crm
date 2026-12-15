@@ -1,3 +1,4 @@
+import { CampaignDesk } from '../components/DistrictFlow';
 import React, { useState } from 'react';
 import { ArrowDown, Plus } from 'lucide-react';
 import { useCrm } from '../context/CrmContext';
@@ -56,6 +57,7 @@ export function SequencesView() {
 
   return (
     <div className="space-y-6">
+      <CampaignDesk />
       <div className="border-b border-white/[0.08] pb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-[2.05rem] font-bold tracking-[-0.03em] leading-[1.1] text-[#F1F4F9]">
@@ -193,7 +195,7 @@ export function SequencesView() {
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
-                  {activeSeq.status !== 'Active' && (
+                  {activeSeq.name.startsWith('[Review]') ? <span className="text-xs text-amber-300">Review only · sending disabled</span> : activeSeq.status !== 'Active' && (
                     <button
                       type="button"
                       onClick={() => void updateSequenceStatus(activeSeq.id, 'Active')}

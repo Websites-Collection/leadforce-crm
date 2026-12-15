@@ -1,3 +1,4 @@
+import { reviewSteps } from '../lib/districtFlow';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
@@ -112,7 +113,7 @@ interface CrmContextValue {
   }) => Promise<void>;
   deleteContact: (contactId: string) => Promise<void>;
   updateSignalStatus: (signalId: string, status: SignalStatus) => Promise<void>;
-  convertSignalToContact: (signal: SignalRecord) => Promise<void>;
+  queueSignalResearch: (signal: SignalRecord) => Promise<void>;
   createSignal: (input: {
     clientId: string;
     title: string;
@@ -148,6 +149,7 @@ interface CrmContextValue {
     clientId: string;
     name: string;
     triggerType: SequenceTrigger;
+    reviewOnly?: boolean;
   }) => Promise<void>;
   updateInquiry: (inquiryId: string, patch: { status?: InquiryStatus; replyDraft?: string }) => Promise<void>;
   toggleLandingPageStatus: (pageId: string, status: LandingPageStatus) => Promise<void>;
@@ -1146,56 +1148,6 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isLocalMode, reportFirestoreError]);
 
-  const convertSignalToContact = useCallback(
-    async (signal: SignalRecord) => {
-      if (!user) return;
-      const contactId = generateDocId('cnt');
-      const newContact: ContactRecord = {
-        id: contactId,
-        ownerId: user.uid,
-        clientId: signal.clientId,
-        firstName: 'Decision',
-        lastName: 'Maker',
-        email: `revenue@${signal.company.toLowerCase().replace(/[^a-z0-9]/g, '') || 'prospect'}.com`,
-        company: clampText(signal.company, 140, 'Target Account'),
-        title: 'VP of Revenue',
-        district: clampText(signal.district, 100, 'North America Enterprise'),
-        stage: 'Qualified',
-        dealValue: 45000,
-        verified: true,
-        notes: clampText(`Converted from buying signal: ${signal.title}`, 1000),
-        lastActivity: 'Converted from signal',
-      };
-      if (isLocalMode) {
-        setSignals((prev) => prev.map((s) => (s.id === signal.id ? { ...s, status: 'Converted' } : s)));
-        setContacts((prev) => [newContact, ...prev]);
-        setBannerMessage({
-          tone: 'success',
-          text: `Signal converted into qualified contact for ${signal.company}.`,
-        });
-        return;
-      }
-      try {
-        await updateDoc(doc(db, 'signals', signal.id), {
-          status: 'Converted',
-          updatedAt: serverTimestamp(),
-        });
-        await setDoc(doc(db, 'contacts', contactId), {
-          ...omitId(newContact),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        setBannerMessage({
-          tone: 'success',
-          text: `Signal converted into qualified contact for ${signal.company}.`,
-        });
-      } catch (error) {
-        reportFirestoreError(error, OperationType.WRITE, `signals/${signal.id}`);
-      }
-    },
-    [isLocalMode, user, reportFirestoreError],
-  );
-
   const createSignal = useCallback(
     async (input: {
       clientId: string;
@@ -1300,6 +1252,20 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     [isLocalMode, user, reportFirestoreError],
   );
 
+  const queueSignalResearch = useCallback(async (signal: SignalRecord) => {
+    const title = clampText('Research ' + signal.id + ' · ' + signal.title, 180);
+    if (tasks.some(t => t.title === title && t.clientId === signal.clientId)) {
+      navigate('daily-tasks');
+      return;
+    }
+    await createTask({
+      clientId: signal.clientId, title, category: 'Signals', priority: 'High',
+      description: clampText('Check the original publication and professional directory. Verify role, employer, territory, mailbox and suppression before qualification. ' + signal.district + ' · ' + signal.company, 500),
+      dueLabel: 'Today', requiresApproval: false,
+    });
+    navigate('daily-tasks');
+  }, [createTask, tasks, navigate]);
+
   const createClient = useCallback(
     async (input: {
       name: string;
@@ -1393,7 +1359,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
   }, [isLocalMode, reportFirestoreError]);
 
   const createSequence = useCallback(
-    async (input: { clientId: string; name: string; triggerType: SequenceTrigger }) => {
+    async (input: { clientId: string; name: string; triggerType: SequenceTrigger; reviewOnly?: boolean }) => {
       if (!user) return;
       const id = generateDocId('seq');
       const record: SequenceRecord = {
@@ -1402,10 +1368,10 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         clientId: input.clientId,
         name: clampText(input.name, 160, 'New Outbound Sequence'),
         triggerType: input.triggerType,
-        status: 'Pending Approval',
+        status: input.reviewOnly ? 'Draft' : 'Pending Approval',
         enrolledCount: 0,
         replyRate: 0,
-        steps: [
+        steps: input.reviewOnly ? reviewSteps() : [
           { id: 'step_1', kind: 'Trigger', title: input.triggerType, detail: 'Entry trigger event', delayDays: 0 },
           { id: 'step_2', kind: 'Email', title: 'Initial Outreach', detail: 'Personalized note to {{first_name}}', delayDays: 0 },
           { id: 'step_3', kind: 'Wait', title: 'Wait 3 Days', detail: 'Pause before follow-up', delayDays: 3 },
@@ -1736,7 +1702,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       createContact,
       deleteContact,
       updateSignalStatus,
-      convertSignalToContact,
+      queueSignalResearch,
       createSignal,
       updateTaskStatus,
       createTask,
@@ -1794,7 +1760,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       createContact,
       deleteContact,
       updateSignalStatus,
-      convertSignalToContact,
+      queueSignalResearch,
       createSignal,
       updateTaskStatus,
       createTask,

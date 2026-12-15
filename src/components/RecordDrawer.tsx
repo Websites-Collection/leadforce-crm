@@ -18,7 +18,7 @@ export function RecordDrawer() {
     updateContact,
     deleteContact,
     updateSignalStatus,
-    convertSignalToContact,
+    queueSignalResearch,
     updateTaskStatus,
     navigate,
     runLocalAgent,
@@ -469,10 +469,10 @@ export function RecordDrawer() {
               {signal.status !== 'Converted' && (
                 <button
                   type="button"
-                  onClick={() => void convertSignalToContact(signal)}
+                  onClick={() => void queueSignalResearch(signal)}
                   className="px-4 py-2 text-xs font-semibold text-white bg-[#FF5A36] hover:bg-[#FF7454] rounded-[6px] cursor-pointer"
                 >
-                  Convert to Qualified Contact
+                  Queue contact research
                 </button>
               )}
               {signal.status === 'New' && (

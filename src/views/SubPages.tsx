@@ -1,3 +1,4 @@
+import { Coverage } from '../components/DistrictFlow';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Bot, Download, MapPin, RefreshCw, Send } from 'lucide-react';
 import { useCrm } from '../context/CrmContext';
@@ -31,6 +32,7 @@ export function DistrictsView() {
         </div>
       </div>
 
+      <Coverage />
       <div className="bg-[#14181D] border border-white/[0.08] rounded-[8px] overflow-hidden flex flex-col">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">

@@ -1,0 +1,775 @@
+{
+  "states": [
+    {
+      "state": "CALIFORNIA",
+      "total": 2152,
+      "confirmed": 1,
+      "pending": 2151,
+      "aliases": 1897,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "TEXAS",
+      "total": 1564,
+      "confirmed": 1,
+      "pending": 1563,
+      "aliases": 582,
+      "held": 0,
+      "check": 10
+    },
+    {
+      "state": "OKLAHOMA",
+      "total": 517,
+      "confirmed": 1,
+      "pending": 516,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "ARIZONA",
+      "total": 216,
+      "confirmed": 1,
+      "pending": 215,
+      "aliases": 0,
+      "held": 0,
+      "check": 15
+    },
+    {
+      "state": "PENNSYLVANIA",
+      "total": 195,
+      "confirmed": 1,
+      "pending": 194,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "OHIO",
+      "total": 172,
+      "confirmed": 1,
+      "pending": 171,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "NEW JERSEY",
+      "total": 139,
+      "confirmed": 1,
+      "pending": 138,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "FLORIDA",
+      "total": 68,
+      "confirmed": 1,
+      "pending": 67,
+      "aliases": 0,
+      "held": 35,
+      "check": 1
+    },
+    {
+      "state": "MICHIGAN",
+      "total": 63,
+      "confirmed": 1,
+      "pending": 62,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "NEVADA",
+      "total": 41,
+      "confirmed": 2,
+      "pending": 39,
+      "aliases": 2,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "MARYLAND",
+      "total": 25,
+      "confirmed": 1,
+      "pending": 24,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "DELAWARE",
+      "total": 16,
+      "confirmed": 0,
+      "pending": 16,
+      "aliases": 0,
+      "held": 0,
+      "check": 16
+    },
+    {
+      "state": "ARKANSAS",
+      "total": 8,
+      "confirmed": 0,
+      "pending": 8,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "INDIANA",
+      "total": 7,
+      "confirmed": 0,
+      "pending": 7,
+      "aliases": 0,
+      "held": 0,
+      "check": 7
+    },
+    {
+      "state": "COLORADO",
+      "total": 5,
+      "confirmed": 0,
+      "pending": 5,
+      "aliases": 0,
+      "held": 0,
+      "check": 3
+    },
+    {
+      "state": "WASHINGTON",
+      "total": 5,
+      "confirmed": 0,
+      "pending": 5,
+      "aliases": 0,
+      "held": 0,
+      "check": 5
+    },
+    {
+      "state": "ALABAMA",
+      "total": 5,
+      "confirmed": 0,
+      "pending": 5,
+      "aliases": 0,
+      "held": 0,
+      "check": 5
+    },
+    {
+      "state": "MAINE",
+      "total": 5,
+      "confirmed": 0,
+      "pending": 5,
+      "aliases": 0,
+      "held": 0,
+      "check": 2
+    },
+    {
+      "state": "ILLINOIS",
+      "total": 5,
+      "confirmed": 0,
+      "pending": 5,
+      "aliases": 0,
+      "held": 0,
+      "check": 5
+    },
+    {
+      "state": "IDAHO",
+      "total": 3,
+      "confirmed": 0,
+      "pending": 3,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "ALASKA",
+      "total": 3,
+      "confirmed": 0,
+      "pending": 3,
+      "aliases": 0,
+      "held": 0,
+      "check": 3
+    },
+    {
+      "state": "GEORGIA",
+      "total": 3,
+      "confirmed": 0,
+      "pending": 3,
+      "aliases": 0,
+      "held": 0,
+      "check": 3
+    },
+    {
+      "state": "NEW YORK",
+      "total": 3,
+      "confirmed": 0,
+      "pending": 3,
+      "aliases": 0,
+      "held": 0,
+      "check": 2
+    },
+    {
+      "state": "KANSAS",
+      "total": 2,
+      "confirmed": 0,
+      "pending": 2,
+      "aliases": 0,
+      "held": 0,
+      "check": 2
+    },
+    {
+      "state": "OREGON",
+      "total": 2,
+      "confirmed": 0,
+      "pending": 2,
+      "aliases": 0,
+      "held": 0,
+      "check": 2
+    },
+    {
+      "state": "SOUTH CAROLINA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "SOUTH DAKOTA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "DISTRICT OF COLUMBIA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "MASSACHUSETTS",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "MISSISSIPPI",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "LOUISIANA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "NORTH CAROLINA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "WISCONSIN",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "HAWAII",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "UTAH",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "WEST VIRGINIA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "MONTANA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "MISSOURI",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "VERMONT",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "NEW MEXICO",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "RHODE ISLAND",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "NEW HAMPSHIRE",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    },
+    {
+      "state": "NEBRASKA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "TENNESSEE",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "MINNESOTA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "WYOMING",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "VIRGINIA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "NORTH DAKOTA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "KENTUCKY",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "IOWA",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 1
+    },
+    {
+      "state": "CONNECTICUT",
+      "total": 1,
+      "confirmed": 0,
+      "pending": 1,
+      "aliases": 0,
+      "held": 0,
+      "check": 0
+    }
+  ],
+  "ids": [
+    {
+      "id": 53,
+      "state": "ARIZONA",
+      "district": "FLAGSTAFF UNIFIED SCHOOL DISTRICT 1",
+      "nces": "0402860",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?DistrictID=0402860&ID2=0402860&Search=2&details=1",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 657,
+      "state": "CALIFORNIA",
+      "district": "Los Angeles Unified",
+      "nces": "0622710",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=0622710",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 3363,
+      "state": "FLORIDA",
+      "district": "Alachua County Public Schools",
+      "nces": "1200030",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=1200030",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 1193,
+      "state": "MARYLAND",
+      "district": "Allegany County Public Schools",
+      "nces": "2400030",
+      "url": "https://nces.ed.gov/ccd/schoolsearch/school_detail.asp?ID=240003000030&Search=1",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 1223,
+      "state": "MICHIGAN",
+      "district": "Ann Arbor Public Schools",
+      "nces": "2602820",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=2602820",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 1298,
+      "state": "NEVADA",
+      "district": "Washoe County School District",
+      "nces": "3200480",
+      "url": "https://nces.ed.gov/ccd/schoolsearch/school_detail.asp?ID=320048000562",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 3364,
+      "state": "NEVADA",
+      "district": "Clark County School District",
+      "nces": "3200060",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=3200060",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 1303,
+      "state": "NEW JERSEY",
+      "district": "ABSECON BOE (NJ)",
+      "nces": "3400660",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=3400660",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 1443,
+      "state": "OHIO",
+      "district": "Akron City School District",
+      "nces": "3904348",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=3904348&details=1",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 2022,
+      "state": "OKLAHOMA",
+      "district": "Tulsa School District",
+      "nces": "4030240",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=4030240",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 3365,
+      "state": "PENNSYLVANIA",
+      "district": "Abington School District",
+      "nces": "4202040",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?County=Montgomery+County&ID2=4202040&Search=1&State=42",
+      "checked": "2026-12-14",
+      "published": null
+    },
+    {
+      "id": 3366,
+      "state": "TEXAS",
+      "district": "Austin Independent School District",
+      "nces": "4808940",
+      "url": "https://nces.ed.gov/ccd/districtsearch/district_detail.asp?ID2=4808940&Search=2&details=1",
+      "checked": "2026-12-14",
+      "published": null
+    }
+  ],
+  "queries": [
+    {
+      "name": "NV PERS benefit and document updates",
+      "state": "NV",
+      "category": "Retirement Documents",
+      "query": "site:nvpers.org (\"benefit changes\" OR \"legislative updates\" OR \"retirement guide\" OR \"pre-retirement\")",
+      "url": "https://www.nvpers.org/publications/retirement-brochures",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "NV Clark and Washoe retirement recognition",
+      "state": "NV",
+      "category": "District Announcement",
+      "query": "(\"Clark County School District\" OR \"Washoe County School District\") (\"retiring teachers\" OR \"honoring retirees\")",
+      "url": "https://www.nvpers.org/",
+      "cadence": "Weekly",
+      "status": "Active",
+      "audit": "PARTIALLY_VERIFIED"
+    },
+    {
+      "name": "CA CalSTRS retirement PDF revisions",
+      "state": "CA",
+      "category": "Retirement Documents",
+      "query": "site:calstrs.com filetype:pdf retirement (updated OR revised)",
+      "url": "https://www.calstrs.com/",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "NEEDS_RESEARCH"
+    },
+    {
+      "name": "TX employment after retirement",
+      "state": "TX",
+      "category": "Pension / Policy",
+      "query": "site:trs.texas.gov \"employment after retirement\" changes",
+      "url": "https://trs.texas.gov/",
+      "cadence": "Weekly",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "AZ pension and benefit changes",
+      "state": "AZ",
+      "category": "Pension / Policy",
+      "query": "\"Arizona teachers\" (\"pension changes\" OR \"retirement benefits\" OR \"retirement planning\")",
+      "url": "https://www.azasrs.gov/",
+      "cadence": "Weekly",
+      "status": "Active",
+      "audit": "PARTIALLY_VERIFIED"
+    },
+    {
+      "name": "AZ retirement recognition",
+      "state": "AZ",
+      "category": "District Announcement",
+      "query": "\"Arizona\" (\"retiring teachers\" OR \"teacher retirement recognition\" OR \"honoring retirees\")",
+      "url": "https://www.azasrs.gov/",
+      "cadence": "Weekly",
+      "status": "Active",
+      "audit": "NEEDS_RESEARCH"
+    },
+    {
+      "name": "CA Pension2 supplemental savings",
+      "state": "CA",
+      "category": "Benefits / Savings Plans",
+      "query": "site:calstrs.com (\"Pension2\" OR \"supplemental savings\") updates",
+      "url": "https://www.calstrs.com/pension2",
+      "cadence": "Weekly",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "CA certificated retirement template",
+      "state": "CA",
+      "category": "Board / Personnel",
+      "query": "site:[DOMAIN] filetype:pdf \"certificated personnel\" retirement",
+      "url": "https://www.calstrs.com/",
+      "cadence": "Meeting cycle",
+      "status": "Draft",
+      "audit": "UNVERIFIED"
+    },
+    {
+      "name": "TX TRS retirement documents",
+      "state": "TX",
+      "category": "Retirement Documents",
+      "query": "site:trs.texas.gov (\"retirement guide\" OR \"benefits handbook\" OR \"retirement checklist\")",
+      "url": "https://trs.texas.gov/learning-resources/publications",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "FL FRS legislative changes",
+      "state": "FL",
+      "category": "Pension / Policy",
+      "query": "site:dms.myflorida.com retirement (\"rule changes\" OR \"legislative changes\")",
+      "url": "https://www.dms.myflorida.com/workforce_operations/retirement",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "PARTIALLY_VERIFIED"
+    },
+    {
+      "name": "FL DROP changes",
+      "state": "FL",
+      "category": "Pension / Policy",
+      "query": "site:dms.myflorida.com DROP (changes OR updated)",
+      "url": "https://www.dms.myflorida.com/workforce_operations/retirement/active_members/deferred_retirement_option_program_drop",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "PARTIALLY_VERIFIED"
+    },
+    {
+      "name": "CA CalSTRS benefit and legislative updates",
+      "state": "CA",
+      "category": "Pension / Policy",
+      "query": "site:calstrs.com (\"benefit changes\" OR \"legislative updates\" OR \"proposed regulations\" OR \"regulatory changes\")",
+      "url": "https://www.calstrs.com/",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "PARTIALLY_VERIFIED"
+    },
+    {
+      "name": "TX TRS policy and rule changes",
+      "state": "TX",
+      "category": "Pension / Policy",
+      "query": "site:trs.texas.gov (\"policy changes\" OR \"rule changes\" OR \"proposed rules\")",
+      "url": "https://trs.texas.gov/",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "CA retirement workshop template",
+      "state": "CA",
+      "category": "Workshops / Partnerships",
+      "query": "\"[DISTRICT]\" (\"financial wellness\" OR \"retirement workshop\")",
+      "url": "https://www.calstrs.com/",
+      "cadence": "Weekly",
+      "status": "Draft",
+      "audit": "UNVERIFIED"
+    },
+    {
+      "name": "TX TRS-Care changes",
+      "state": "TX",
+      "category": "Benefits / Savings Plans",
+      "query": "site:trs.texas.gov \"TRS-Care\" (changes OR premiums OR enrollment)",
+      "url": "https://trs.texas.gov/health-benefits",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "NV PERS PDF revisions",
+      "state": "NV",
+      "category": "Retirement Documents",
+      "query": "site:nvpers.org filetype:pdf (retirement OR benefits) (updated OR revised)",
+      "url": "https://www.nvpers.org/publications/retirement-brochures",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "PARTIALLY_VERIFIED"
+    },
+    {
+      "name": "FL FRS plan changes",
+      "state": "FL",
+      "category": "Pension / Policy",
+      "query": "site:myfrs.com (\"Pension Plan\" OR \"Investment Plan\") changes",
+      "url": "https://www.myfrs.com/",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "TX TRS legislative updates",
+      "state": "TX",
+      "category": "Pension / Policy",
+      "query": "site:trs.texas.gov (\"legislative updates\" OR \"legislative changes\")",
+      "url": "https://trs.texas.gov/",
+      "cadence": "Daily",
+      "status": "Active",
+      "audit": "VERIFIED"
+    },
+    {
+      "name": "TX district retirement recognition template",
+      "state": "TX",
+      "category": "District Announcement",
+      "query": "\"[DISTRICT]\" (\"retiring teachers\" OR \"retirement recognition\" OR \"honoring retirees\")",
+      "url": "https://trs.texas.gov/",
+      "cadence": "Meeting cycle",
+      "status": "Draft",
+      "audit": "UNVERIFIED"
+    },
+    {
+      "name": "FL DROP exit district template",
+      "state": "FL",
+      "category": "Board / Personnel",
+      "query": "site:[DOMAIN] (\"DROP exit\" OR \"exiting DROP\" OR \"DROP termination\")",
+      "url": "https://www.myfrs.com/",
+      "cadence": "Meeting cycle",
+      "status": "Draft",
+      "audit": "UNVERIFIED"
+    }
+  ]
+}

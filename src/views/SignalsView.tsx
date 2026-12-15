@@ -1,3 +1,4 @@
+import { ResearchDesk } from '../components/DistrictFlow';
 import { useMemo, useState } from 'react';
 import { Activity, Plus, Search } from 'lucide-react';
 import { useCrm } from '../context/CrmContext';
@@ -8,7 +9,7 @@ interface SignalsViewProps {
 }
 
 export function SignalsView({ onOpenNewSignal }: SignalsViewProps) {
-  const { signals, clients, updateSignalStatus, convertSignalToContact, openDrawer } = useCrm();
+  const { signals, clients, updateSignalStatus, queueSignalResearch, openDrawer } = useCrm();
   const [statusFilter, setStatusFilter] = useState<'ALL' | SignalStatus>('ALL');
   const [search, setSearch] = useState('');
 
@@ -49,6 +50,7 @@ export function SignalsView({ onOpenNewSignal }: SignalsViewProps) {
         </button>
       </div>
 
+      <ResearchDesk />
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#14181D] border border-white/[0.08] rounded-[8px] px-4 py-2.5">
         <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-[#7E8B9B] shrink-0" />
@@ -127,10 +129,10 @@ export function SignalsView({ onOpenNewSignal }: SignalsViewProps) {
                     {sig.status !== 'Converted' && (
                       <button
                         type="button"
-                        onClick={() => void convertSignalToContact(sig)}
+                        onClick={() => void queueSignalResearch(sig)}
                         className="px-2.5 py-1 text-xs font-semibold text-white bg-[#FF5A36] hover:bg-[#FF7454] rounded-[6px] cursor-pointer transition-colors"
                       >
-                        Convert to Lead
+                        Queue research
                       </button>
                     )}
                     {sig.status === 'New' && (

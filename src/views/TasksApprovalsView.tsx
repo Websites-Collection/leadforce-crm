@@ -135,7 +135,7 @@ export function TasksApprovalsView({ mode, onOpenNewTask }: TasksApprovalsViewPr
                       <p className="font-medium text-[#F1F4F9] hover:text-[#FF5A36] transition-colors">
                         {task.title}
                       </p>
-                      <p className="text-xs text-[#7E8B9B] truncate max-w-sm mt-0.5">
+                      <p className="text-xs text-[#7E8B9B] break-words max-w-sm mt-0.5">
                         {task.description}
                       </p>
                     </button>
