@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { ArrowRight, FolderOpen, ShieldCheck } from 'lucide-react';
 import { useCrm } from '../context/CrmContext';
 
@@ -9,7 +10,7 @@ export function AuthGate() {
       <div className="w-full max-w-md bg-[#14181D] border border-white/[0.08] rounded-[8px] p-8">
         <div className="mb-6">
           <p className="font-mono-num text-[11px] uppercase tracking-[0.12em] text-[#7E8B9B] mb-2.5">
-            B2B Outbound Operations
+            B2B Outbound Operations · v{version}
           </p>
           <div className="flex items-center gap-2.5">
             <span
