@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   handleLeadsIngest,
+  escapeLikePattern,
   handleLeadsList,
   handleScraperCrawlTrigger,
   isDisallowedCrawlHost,
@@ -179,7 +180,7 @@ const sampleLead = {
   qualification_status: 'verified',
 };
 
-test('handleLeadsIngest fails closed when no INGEST_API_KEY is set and Access is not enforced', async () => {
+test('handleLeadsIngest fails closed when no INGEST_API_KEY is set and Access is switched off', async () => {
   const mockDb: SqlExecutor = {
     async query() {
       throw new Error('must not touch the database');
@@ -187,7 +188,7 @@ test('handleLeadsIngest fails closed when no INGEST_API_KEY is set and Access is
   };
   const payload = { scraper_run_id: 'r1', client_id: 'c1', leads: [sampleLead] };
 
-  const closed = await handleLeadsIngest(payload, {}, null, mockDb);
+  const closed = await handleLeadsIngest(payload, { REQUIRE_CLOUDFLARE_ACCESS: 'false' }, null, mockDb);
   assert.equal(closed.status, 503);
 
   const viaAccess = await handleLeadsIngest(payload, { REQUIRE_CLOUDFLARE_ACCESS: 'true' }, null, {
@@ -314,4 +315,21 @@ test('handleScraperCrawlTrigger rejects internal URLs before contacting the craw
     { CRAWL_API_URL: 'http://127.0.0.1:8787' },
   );
   assert.equal(res.status, 400);
+});
+
+test('escapeLikePattern escapes wildcards and the escape character', () => {
+  assert.equal(escapeLikePattern('100%_done\\'), '100\\%\\_done\\\\');
+  assert.equal(escapeLikePattern('plain'), 'plain');
+});
+
+test('handleLeadsList searches literally: % and _ in the term are escaped', async () => {
+  const seen: unknown[][] = [];
+  const db: SqlExecutor = {
+    async query(_text, params) {
+      seen.push(params ?? []);
+      return [];
+    },
+  };
+  await handleLeadsList({ search: '50%_off' }, {}, db);
+  assert.ok(seen.some((p) => p.includes('%50\\%\\_off%')));
 });

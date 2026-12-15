@@ -11,6 +11,7 @@ import {
   handleLeadsList,
   handleScraperCrawlTrigger,
 } from './shared/leadsIngest.ts';
+import { checkMutationRequest } from './shared/requestGuards.ts';
 import {
   resolveAccessIdentity,
   shouldRequireCloudflareAccess,
@@ -184,6 +185,19 @@ export default {
     );
 
     try {
+      if (url.pathname.startsWith('/api/')) {
+        const rejected = checkMutationRequest({
+          method: request.method,
+          origin: request.headers.get('origin'),
+          host: url.host,
+          contentType: request.headers.get('content-type'),
+          hasBody: request.body !== null,
+        });
+        if (rejected) {
+          return jsonResponse(rejected.body, rejected.status);
+        }
+      }
+
       if (url.pathname === '/api/auth/me') {
         if (request.method !== 'GET') {
           return jsonResponse({ error: 'Method not allowed' }, 405);

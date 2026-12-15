@@ -950,7 +950,8 @@ export async function handleAgentRun(
   const normalizedContext = normalizeAgentContext(rawContext);
   const previousInteractionId = asCleanString(body.previousInteractionId, '', 200);
   const followUp = asCleanString(body.followUp, '', 1000);
-  const storeInteraction = previousInteractionId ? true : body.store !== false;
+  // Interactions are retained by Google when stored, so storage is opt-in; follow-ups need it.
+  const storeInteraction = previousInteractionId ? true : body.store === true;
   const requestedProvider = typeof body.provider === 'string' ? body.provider.trim().toLowerCase() : '';
   const geminiModel = resolveGeminiModel(env.GEMINI_MODEL);
   const ollamaModel = env.OLLAMA_MODEL?.trim() || DEFAULT_OLLAMA_MODEL;

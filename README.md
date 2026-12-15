@@ -108,7 +108,7 @@ Set these in `.env.local`, which Git ignores. **Never commit it.** [.env.example
 | `NEON_DATABASE_URL` | Store and list ingested leads |
 | `INGEST_API_KEY` | Require a Bearer token on `POST /api/leads/ingest` |
 | `CRAWL_API_URL` | Crawl service used by `POST /api/scraper/crawl` |
-| `REQUIRE_CLOUDFLARE_ACCESS`, `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN` | Require Cloudflare Access sign-in |
+| `REQUIRE_CLOUDFLARE_ACCESS`, `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN` | Cloudflare Access sign-in. Required unless `REQUIRE_CLOUDFLARE_ACCESS` is explicitly `false`/`0`/`off`/`no` (the loopback dev server defaults to `false`) |
 
 ## Commands
 
