@@ -14,3 +14,6 @@ twenty-agent-skills/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Session logs written by the HarnessKit tooling
+.harnesskit/
