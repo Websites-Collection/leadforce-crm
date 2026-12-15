@@ -4,6 +4,7 @@ import {
   handleLeadsIngest,
   handleLeadsList,
   handleScraperCrawlTrigger,
+  isDisallowedCrawlHost,
   validateScraperIngestPayload,
   type SqlExecutor,
 } from '../shared/leadsIngest';
@@ -46,8 +47,8 @@ test('handleLeadsIngest enforces optional INGEST_API_KEY and persists batch via 
   const mockDb: SqlExecutor = {
     async query(text, params = []) {
       executed.push({ text, params });
-      if (/SELECT id FROM leads/i.test(text)) {
-        return [];
+      if (/INSERT INTO leads \(/i.test(text)) {
+        return [{ id: 1 }];
       }
       return [];
     },
@@ -166,4 +167,150 @@ test('handleScraperCrawlTrigger validates URL and reports 503 when CRAWL_API_URL
 
   const unconfigured = await handleScraperCrawlTrigger({ url: 'https://school.example/staff' }, {});
   assert.equal(unconfigured.status, 503);
+});
+
+const sampleLead = {
+  lead_id: 1,
+  lead_name: 'Example Educator',
+  lead_email: 'educator@example.org',
+  school_district: 'Example District',
+  state: 'CA',
+  source_url: 'https://example.org/staff',
+  qualification_status: 'verified',
+};
+
+test('handleLeadsIngest fails closed when no INGEST_API_KEY is set and Access is not enforced', async () => {
+  const mockDb: SqlExecutor = {
+    async query() {
+      throw new Error('must not touch the database');
+    },
+  };
+  const payload = { scraper_run_id: 'r1', client_id: 'c1', leads: [sampleLead] };
+
+  const closed = await handleLeadsIngest(payload, {}, null, mockDb);
+  assert.equal(closed.status, 503);
+
+  const viaAccess = await handleLeadsIngest(payload, { REQUIRE_CLOUDFLARE_ACCESS: 'true' }, null, {
+    async query() {
+      return [{ id: 1 }];
+    },
+  });
+  assert.equal(viaAccess.status, 200);
+});
+
+test('handleLeadsIngest writes a whole batch in one transaction with constant statement count', async () => {
+  const transactions: Array<Array<{ text: string; params?: unknown[] }>> = [];
+  const queries: string[] = [];
+  const mockDb: SqlExecutor = {
+    async query(text) {
+      queries.push(text);
+      return [{ id: 1 }, { id: 2 }];
+    },
+    async transaction(statements) {
+      transactions.push(statements);
+      return statements.map(() => []);
+    },
+  };
+  const leads = Array.from({ length: 500 }, (_, i) => ({
+    ...sampleLead,
+    lead_id: i,
+    lead_email: `u${i}@example.org`,
+  }));
+  const res = await handleLeadsIngest(
+    { scraper_run_id: 'r1', client_id: 'c1', leads },
+    { INGEST_API_KEY: 'k' },
+    'Bearer k',
+    mockDb,
+  );
+  assert.equal(res.status, 200);
+  assert.equal(transactions.length, 1);
+  assert.equal(transactions[0].length, 4); // 2 DDL + run row + leads
+  assert.equal(queries.length, 1); // single mirror statement for all 500 leads
+  assert.equal((res.body as { received: number }).received, 500);
+});
+
+test('handleLeadsIngest de-duplicates repeated lead ids and reports mirror failures without losing the ingest', async () => {
+  const seen: Array<{ text: string; params?: unknown[] }> = [];
+  const mockDb: SqlExecutor = {
+    async query(text, params) {
+      seen.push({ text, params });
+      if (/INSERT INTO leads \(/i.test(text)) throw new Error('relation "leads" does not exist');
+      return [];
+    },
+  };
+  const res = await handleLeadsIngest(
+    {
+      scraper_run_id: 'r1',
+      client_id: 'c1',
+      leads: [sampleLead, { ...sampleLead, lead_name: 'Updated Name' }],
+    },
+    { INGEST_API_KEY: 'k' },
+    'Bearer k',
+    mockDb,
+  );
+  assert.equal(res.status, 200);
+  const body = res.body as { received: number; insertedIntoLeads: number; mirrorError?: string };
+  assert.equal(body.received, 1);
+  assert.equal(body.insertedIntoLeads, 0);
+  assert.match(body.mirrorError ?? '', /Mirror into leads table failed/);
+  const ingestStatement = seen.find((q) => /INSERT INTO leadforce_ingested_leads/i.test(q.text));
+  assert.deepEqual((ingestStatement?.params?.[4] as string[]), ['Updated Name']);
+});
+
+test('handleLeadsIngest hides database error details from the response', async () => {
+  const res = await handleLeadsIngest(
+    { scraper_run_id: 'r1', client_id: 'c1', leads: [sampleLead] },
+    { INGEST_API_KEY: 'k' },
+    'Bearer k',
+    {
+      async query() {
+        throw new Error('password authentication failed for user "neondb_owner"');
+      },
+    },
+  );
+  assert.equal(res.status, 500);
+  assert.doesNotMatch(JSON.stringify(res.body), /neondb_owner|password/);
+});
+
+test('validateScraperIngestPayload rejects malformed lead emails', () => {
+  const res = validateScraperIngestPayload({
+    scraper_run_id: 'r1',
+    client_id: 'c1',
+    leads: [{ ...sampleLead, lead_email: 'not-an-email' }],
+  });
+  assert.equal(res.ok, false);
+});
+
+test('isDisallowedCrawlHost blocks internal targets and allows public hosts', () => {
+  const blocked = [
+    'http://localhost/x',
+    'http://127.0.0.1:8787/',
+    'http://169.254.169.254/latest/meta-data',
+    'http://10.0.0.5/',
+    'http://172.20.1.1/',
+    'http://192.168.1.1/',
+    'http://100.64.0.1/',
+    'http://2130706433/', // decimal form of 127.0.0.1
+    'http://0x7f.0.0.1/',
+    'http://[::1]/',
+    'http://[fd00::1]/',
+    'http://[::ffff:127.0.0.1]/',
+    'http://service.internal/',
+    'http://intranet/',
+    'https://user:pass@school.example/',
+  ];
+  for (const url of blocked) {
+    assert.equal(isDisallowedCrawlHost(new URL(url)), true, `${url} should be blocked`);
+  }
+  for (const url of ['https://school.example/staff', 'http://93.184.216.34/', 'https://[2606:4700::1111]/']) {
+    assert.equal(isDisallowedCrawlHost(new URL(url)), false, `${url} should be allowed`);
+  }
+});
+
+test('handleScraperCrawlTrigger rejects internal URLs before contacting the crawler', async () => {
+  const res = await handleScraperCrawlTrigger(
+    { url: 'http://169.254.169.254/latest/meta-data' },
+    { CRAWL_API_URL: 'http://127.0.0.1:8787' },
+  );
+  assert.equal(res.status, 400);
 });
