@@ -122,3 +122,11 @@ Set these in `.env.local`, which Git ignores. **Never commit it.** [.env.example
 | `npm run cf:deploy` | Build and deploy to Cloudflare |
 
 The Python agent has its own setup and tests in [python-agent/README.md](python-agent/README.md).
+
+### Retirement email review
+
+Open Campaigns → Sequences → Email automation. Choose a verified, qualified educator with an active advisor, confirm the work state and complete the evidence, eligibility, mailbox, suppression, calendar and content checks. Ryan is CA only. Alberto's protected Worker lookup compares exact normalized district names with the private CA and TX lists. The December 2026 snapshot excludes 11 unresolved CA rows, Calvert and La Pryor, and includes the La Feria alias. Review eligibility again before expanding coverage. An unavailable lookup holds the draft.
+
+The five-day sequence contains internal copy on days 1, 3 and 5 and manual checks on days 2 and 4. Review drafts have no send action, timer, or provider connection. Confirm truthful sender identity, booking, disclosures and opt-out separately. Reply, booking and duplicate checks use the loaded workspace. Enter external stops in the campaign event menu and confirm suppression with the provider. Local mode stores drafts in that browser. No external inbox sync or shared cross-workspace lock is implied.
+
+Verify with npm run lint, npm test, npm run build and Wrangler deploy --dry-run. Smoke test /?route=sequences, verify unsigned territory requests are denied and confirm draft persistence with isolated records. For rollback use the preceding Worker version. No database migration is required.

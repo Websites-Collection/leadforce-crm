@@ -1,3 +1,4 @@
+import { territoryApproved } from './shared/reviewTerritory.ts';
 import {
   handleAgentRun,
   handleAgentScore,
@@ -241,6 +242,14 @@ export default {
           }
           return new Response('Please authenticate', { status: 403 });
         }
+      }
+
+      if (url.pathname === '/api/review/territory') {
+        if (!access.authenticated) return jsonResponse({error:'Sign in required'},403);
+        if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+        const parsed = await readBoundedJsonBody(request, 2048);
+        if (!parsed.ok) return jsonResponse({error:parsed.error},parsed.status);
+        return jsonResponse({matched:territoryApproved(parsed.value)});
       }
 
       if (url.pathname === '/api/integrations/health') {

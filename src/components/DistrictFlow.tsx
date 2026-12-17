@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCrm } from '../context/CrmContext';
 import { states, ids, queries } from '../lib/districtCatalog.json';
-import { disposition, evidenceIssue } from '../lib/districtFlow';
+import { disposition, evidenceIssue, reviewSteps } from '../lib/districtFlow';
 
 const panel =
   'rounded-lg border border-white/10 bg-[#14181D] p-5 text-sm text-slate-300 space-y-4';
@@ -252,8 +252,8 @@ export function ResearchDesk() {
 }
 
 const checks = [
-  'Direct evidence and professional directory checked',
-  'Employer, role, work location and advisor territory match',
+  'Current individual evidence, educator role and professional directory verified',
+  'Employer, work location, license and advisor eligibility verified',
   'Mailbox valid, no catch-all or unknown result',
   'Suppression and weekly enrollment checked',
   'Calendar and published booking page checked',
@@ -278,14 +278,40 @@ export function CampaignDesk() {
   const person = contacts.find((c) => c.id === id);
   const client = clients.find((c) => c.id === person?.clientId);
   const email = person?.email.trim().toLowerCase();
+  const [state, setState] = useState('');
+  const [lookup, setLookup] = useState({key:'', message:''});
+  const advisor = client?.name.trim().toLowerCase();
+  const district = person?.district.trim() || person?.company.trim() || '';
+  const lookupKey = JSON.stringify([id,advisor,state,district,email]);
+  useEffect(() => {
+    mark([]);
+    if (advisor !== 'alberto crespo' || !state || !district) return;
+    const controller = new AbortController();
+    setLookup({key:lookupKey,message:'Checking district…'});
+    fetch('/api/review/territory', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({state,district}), signal:controller.signal
+    }).then(async response => {
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!controller.signal.aborted) setLookup({key:lookupKey,message:result.matched === true ? '' :
+        'Hold. Check the exact district name, exclusions and unresolved locations.'});
+    }).catch(() => {
+      if (!controller.signal.aborted) setLookup({key:lookupKey,message:'District check unavailable. Confirm Cloudflare Access and retry.'});
+    });
+    return () => controller.abort();
+  }, [lookupKey,advisor,state,district]);
+  const reason = !state ? 'Select the verified work state.' :
+    advisor === 'ryan cahill' ? (state === 'CA' ? '' : 'California only.') :
+    advisor !== 'alberto crespo' ? 'Advisor not approved for this campaign.' :
+    !district ? 'District required.' :
+    lookup.key !== lookupKey ? 'Checking district…' : lookup.message;
   const reply = inquiries.some(
     (r) =>
-      r.clientId === client?.id &&
       r.contactEmail.trim().toLowerCase() === email,
   );
   const booking = appointments.some(
     (a) =>
-      a.clientId === client?.id &&
       a.status !== 'Cancelled' &&
       a.prospectName.trim().toLowerCase() ===
         (person?.firstName + ' ' + person?.lastName).trim().toLowerCase(),
@@ -298,10 +324,10 @@ export function CampaignDesk() {
         : null;
   const result = disposition(
     event === 'New' ? existing || event : event,
-    !!person?.verified && !!email,
+    !!person?.verified && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || ""),
     contacts.filter(
       (c) =>
-        c.clientId === client?.id && c.email.trim().toLowerCase() === email,
+        c.email.trim().toLowerCase() === email,
     ).length > 1,
   );
   const name = '[Review] Five-day retirement · ' + id;
@@ -317,7 +343,7 @@ export function CampaignDesk() {
         t.status !== 'Completed'),
   );
   const blocked = review
-    ? hold ||
+    ? !!reason || hold ||
       done.length !== checks.length ||
       client?.status !== 'Active' ||
       person?.stage !== 'Qualified' ||
@@ -362,10 +388,10 @@ export function CampaignDesk() {
   return (
     <details className={panel}>
       <summary className={heading}>
-        Five-day retirement campaign · readiness and stops
+        Email automation · five-day retirement review
       </summary>
       <p>
-        Review only. This creates internal tasks and drafts. Sending, booking
+        Prepare three email drafts with two follow-up checks. Sending, booking
         and provider suppression require separate confirmation.
       </p>
       <div className="grid md:grid-cols-2 gap-3">
@@ -374,6 +400,7 @@ export function CampaignDesk() {
           className={field}
           value={id}
           onChange={(e) => {
+            setState('');
             choose(e.target.value);
             mark([]);
             setEvent('New');
@@ -416,6 +443,15 @@ export function CampaignDesk() {
           </p>
           {review && (
             <>
+              <label className="block">Verified work state · {district || 'District missing'}
+                <select className={field} value={state} onChange={e=>{setState(e.target.value);mark([])}}>
+                  <option value="">Select state</option>
+                  <option value="CA">California · primary</option>
+                  <option value="TX">Texas · supplemental</option>
+                </select>
+              </label>
+              <p role="status" className="text-amber-300">{reason || 'Territory matched. Complete the checks below.'}</p>
+              {sequences.some(s=>s.name===name) && <p>Review draft already saved for this contact.</p>}
               {hold && (
                 <p>
                   Existing stop or hold on this contact. Review Daily Tasks.
@@ -425,6 +461,12 @@ export function CampaignDesk() {
                 Requires an active client and qualified contact. One review
                 draft per contact.
               </p>
+              {!reason && !hold && <details>
+                <summary className={heading}>Preview three internal email drafts</summary>
+                {reviewSteps().filter((_,i)=>i%2===1).map(step=><article key={step.id} className="mt-4">
+                  <strong>{step.title}</strong><p className="whitespace-pre-line">{step.detail}</p>
+                </article>)}
+              </details>}
               {checks.map((c) => (
                 <label key={c} className="block">
                   <input

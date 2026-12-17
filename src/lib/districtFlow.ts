@@ -63,10 +63,16 @@ export function disposition(
       : 'Verify work email first';
 }
 
+const copy: Record<number,string> = {
+  1: 'Would a virtual retirement review be helpful?\n\nHello,\n\nIf you have questions about your educator retirement benefits, would you like to schedule a virtual review? Reply with a convenient time and your time zone.\n\nAppointment Coordinator',
+  3: 'Questions to bring to a retirement review\n\nHello,\n\nTwo questions you can bring to a review are how to check your service credit and where to find your latest benefit estimate. Would you like to arrange a time to discuss them?\n\nAppointment Coordinator',
+  5: 'Closing the loop on your retirement review invitation\n\nHello,\n\nThis is my last follow-up. If you would like a virtual retirement review, reply with a time that works for you. Otherwise, no action is needed.\n\nAppointment Coordinator',
+};
+
 export function reviewSteps(): SequenceStep[] {
   return [
     'Review official source, territory and recipient eligibility',
-    'Day 1 · Review introduction and source link',
+    'Day 1 · Review invitation',
     'Day 2 · Check reply and delivery',
     'Day 3 · Review educational follow-up',
     'Day 4 · Check booking and suppression',
@@ -77,8 +83,8 @@ export function reviewSteps(): SequenceStep[] {
     title,
     detail:
       i === 0
-        ? 'Manual enrollment only'
-        : 'Stop for reply, booking, bounce, complaint or opt-out. Confirm provider acceptance before advancing.',
+        ? 'Internal drafts only. Verify sender, booking link, required disclosures, mailing address and unsubscribe before any separate release.'
+        : copy[i] ?? 'Stop for reply, booking, bounce, complaint or opt-out. Confirm provider acceptance before advancing.',
     delayDays: i > 1 ? 1 : 0,
   }));
 }

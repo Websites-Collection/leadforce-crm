@@ -225,7 +225,7 @@ export function SequencesView() {
                           Step {idx + 1} · {step.kind}
                         </p>
                         <p className="text-sm font-semibold text-[#F1F4F9] mt-0.5">{step.title}</p>
-                        <p className="text-xs text-[#7E8B9B] mt-1">{step.detail}</p>
+                        <p className="whitespace-pre-line text-xs text-slate-300 mt-1">{step.detail}</p>
                       </div>
                       <span className="font-mono-num text-[11px] text-[#7E8B9B] shrink-0">
                         Day {step.delayDays}
@@ -238,7 +238,7 @@ export function SequencesView() {
                 ))}
               </div>
 
-              {activeSeq.steps.length < 10 && (
+              {!activeSeq.name.startsWith('[Review]') && activeSeq.steps.length < 10 && (
                 <form
                   onSubmit={(e) => void handleAddStep(e)}
                   className="pt-4 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end"
