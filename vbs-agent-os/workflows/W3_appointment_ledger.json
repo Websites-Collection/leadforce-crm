@@ -1,0 +1,7 @@
+{
+  "name": "W3_appointment_ledger",
+  "agent": "A3",
+  "timezone": "America/Chicago",
+  "schedule": "0 */2 * * *",
+  "activepieces_flow": "F8 - Booking"
+}
