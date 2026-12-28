@@ -12,6 +12,9 @@ import {
   type LeadforceApiEnv,
 } from './src/shared/leadforceApi.ts';
 import {
+  handleActivityCreate,
+  handleLeadCreate,
+  handleLeadUpdateStatus,
   handleLeadsIngest,
   handleLeadsList,
   handleScraperCrawlTrigger,
@@ -125,9 +128,14 @@ async function startServer() {
       next();
       return;
     }
+    const isCrmBearerRoute =
+      (req.path === '/leads/ingest' && req.method === 'POST') ||
+      (req.path === '/leads' && req.method === 'POST') ||
+      (req.path === '/leads/status' && (req.method === 'POST' || req.method === 'PATCH')) ||
+      (req.path.startsWith('/leads/') && req.method === 'PATCH') ||
+      (req.path === '/activities' && req.method === 'POST');
     const allowBearerIngest =
-      req.path === '/leads/ingest' &&
-      req.method === 'POST' &&
+      isCrmBearerRoute &&
       Boolean(apiEnv.INGEST_API_KEY?.trim()) &&
       Boolean(req.header('authorization'));
     if (allowBearerIngest) {
@@ -190,7 +198,49 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
+  app.post('/api/leads', async (req, res) => {
+    const result = await handleLeadCreate(
+      req.body,
+      getProcessApiEnv(),
+      req.headers.authorization || null,
+    );
+    res.status(result.status).json(result.body);
+  });
+
   app.all('/api/leads', (_req, res) => {
+    res.status(405).json({ error: 'Method not allowed' });
+  });
+
+  app.post('/api/leads/status', async (req, res) => {
+    const result = await handleLeadUpdateStatus(
+      null,
+      req.body,
+      getProcessApiEnv(),
+      req.headers.authorization || null,
+    );
+    res.status(result.status).json(result.body);
+  });
+
+  app.patch('/api/leads/:id', async (req, res) => {
+    const result = await handleLeadUpdateStatus(
+      req.params.id,
+      req.body,
+      getProcessApiEnv(),
+      req.headers.authorization || null,
+    );
+    res.status(result.status).json(result.body);
+  });
+
+  app.post('/api/activities', async (req, res) => {
+    const result = await handleActivityCreate(
+      req.body,
+      getProcessApiEnv(),
+      req.headers.authorization || null,
+    );
+    res.status(result.status).json(result.body);
+  });
+
+  app.all('/api/activities', (_req, res) => {
     res.status(405).json({ error: 'Method not allowed' });
   });
 

@@ -1,0 +1,7 @@
+{
+  "name": "W1_campaign_watcher",
+  "agent": "A1",
+  "timezone": "America/Chicago",
+  "schedule": "0 6,10,14,18 * * *",
+  "activepieces_flow": "F4 - Error Alert / F12 Monitor"
+}

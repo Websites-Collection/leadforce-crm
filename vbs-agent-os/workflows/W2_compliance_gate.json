@@ -1,0 +1,6 @@
+{
+  "name": "W2_compliance_gate",
+  "agent": "A2",
+  "trigger": "outreach_queue",
+  "activepieces_flow": "F3 / F5 Drip Sender"
+}

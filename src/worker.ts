@@ -8,6 +8,9 @@ import {
   type WorkersAiBindingLike,
 } from './shared/leadforceApi.ts';
 import {
+  handleActivityCreate,
+  handleLeadCreate,
+  handleLeadUpdateStatus,
   handleLeadsIngest,
   handleLeadsList,
   handleScraperCrawlTrigger,
@@ -228,9 +231,17 @@ export default {
       }
 
       if (requireAccess && !access.authenticated) {
+        const isCrmBearerRoute =
+          (url.pathname === '/api/leads/ingest' && request.method === 'POST') ||
+          (url.pathname === '/api/leads' && request.method === 'POST') ||
+          (url.pathname === '/api/leads/status' &&
+            (request.method === 'POST' || request.method === 'PATCH')) ||
+          (url.pathname.startsWith('/api/leads/') &&
+            url.pathname !== '/api/leads/ingest' &&
+            request.method === 'PATCH') ||
+          (url.pathname === '/api/activities' && request.method === 'POST');
         const allowBearerIngest =
-          url.pathname === '/api/leads/ingest' &&
-          request.method === 'POST' &&
+          isCrmBearerRoute &&
           Boolean(apiEnv.INGEST_API_KEY?.trim()) &&
           Boolean(request.headers.get('authorization'));
         if (!allowBearerIngest) {
@@ -301,17 +312,80 @@ export default {
       }
 
       if (url.pathname === '/api/leads') {
-        if (request.method !== 'GET') {
+        if (request.method === 'GET') {
+          const result = await handleLeadsList(
+            {
+              limit: url.searchParams.get('limit'),
+              district: url.searchParams.get('district'),
+              state: url.searchParams.get('state'),
+              search: url.searchParams.get('search'),
+            },
+            apiEnv,
+          );
+          return jsonResponse(result.body, result.status);
+        }
+        if (request.method === 'POST') {
+          const parsed = await readBoundedJsonBody(request, MAX_BODY_BYTES);
+          if (!parsed.ok) {
+            return jsonResponse({ error: parsed.error }, parsed.status);
+          }
+          const result = await handleLeadCreate(
+            parsed.value,
+            apiEnv,
+            request.headers.get('authorization'),
+          );
+          return jsonResponse(result.body, result.status);
+        }
+        return jsonResponse({ error: 'Method not allowed' }, 405);
+      }
+
+      if (url.pathname === '/api/leads/status') {
+        if (request.method !== 'POST' && request.method !== 'PATCH') {
           return jsonResponse({ error: 'Method not allowed' }, 405);
         }
-        const result = await handleLeadsList(
-          {
-            limit: url.searchParams.get('limit'),
-            district: url.searchParams.get('district'),
-            state: url.searchParams.get('state'),
-            search: url.searchParams.get('search'),
-          },
+        const parsed = await readBoundedJsonBody(request, MAX_BODY_BYTES);
+        if (!parsed.ok) {
+          return jsonResponse({ error: parsed.error }, parsed.status);
+        }
+        const result = await handleLeadUpdateStatus(
+          null,
+          parsed.value,
           apiEnv,
+          request.headers.get('authorization'),
+        );
+        return jsonResponse(result.body, result.status);
+      }
+
+      if (url.pathname.startsWith('/api/leads/') && url.pathname !== '/api/leads/ingest') {
+        if (request.method !== 'PATCH') {
+          return jsonResponse({ error: 'Method not allowed' }, 405);
+        }
+        const leadId = url.pathname.slice('/api/leads/'.length).split('/')[0] || null;
+        const parsed = await readBoundedJsonBody(request, MAX_BODY_BYTES);
+        if (!parsed.ok) {
+          return jsonResponse({ error: parsed.error }, parsed.status);
+        }
+        const result = await handleLeadUpdateStatus(
+          leadId,
+          parsed.value,
+          apiEnv,
+          request.headers.get('authorization'),
+        );
+        return jsonResponse(result.body, result.status);
+      }
+
+      if (url.pathname === '/api/activities') {
+        if (request.method !== 'POST') {
+          return jsonResponse({ error: 'Method not allowed' }, 405);
+        }
+        const parsed = await readBoundedJsonBody(request, MAX_BODY_BYTES);
+        if (!parsed.ok) {
+          return jsonResponse({ error: parsed.error }, parsed.status);
+        }
+        const result = await handleActivityCreate(
+          parsed.value,
+          apiEnv,
+          request.headers.get('authorization'),
         );
         return jsonResponse(result.body, result.status);
       }

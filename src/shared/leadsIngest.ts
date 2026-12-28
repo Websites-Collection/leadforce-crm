@@ -648,3 +648,253 @@ export async function handleScraperCrawlTrigger(
     return { status: 502, body: { error: 'Crawl API unreachable.' } };
   }
 }
+
+async function authorizeCrmMutation(
+  env: LeadforceApiEnv,
+  authHeader?: string | null,
+): Promise<ApiResult | null> {
+  const expectedKey = env.INGEST_API_KEY?.trim();
+  if (expectedKey) {
+    const provided = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
+    if (!provided || !(await constantTimeSecretMatch(provided, expectedKey))) {
+      return { status: 401, body: { error: 'Unauthorized: invalid or missing Bearer token.' } };
+    }
+    return null;
+  }
+  if (!shouldRequireCloudflareAccess(env)) {
+    return {
+      status: 503,
+      body: {
+        error:
+          'CRM mutation is disabled: set INGEST_API_KEY (or enable REQUIRE_CLOUDFLARE_ACCESS) before writing.',
+      },
+    };
+  }
+  return null;
+}
+
+export async function handleLeadCreate(
+  rawBody: unknown,
+  env: LeadforceApiEnv,
+  authHeader?: string | null,
+  dbOverride?: SqlExecutor | null,
+): Promise<ApiResult> {
+  const authError = await authorizeCrmMutation(env, authHeader);
+  if (authError) return authError;
+
+  if (!isPlainObject(rawBody)) {
+    return { status: 400, body: { error: 'Request body must be a JSON object.' } };
+  }
+
+  const name = cleanStr(rawBody.name ?? rawBody.full_name, '', 160);
+  const email = cleanStr(rawBody.email, '', 200).toLowerCase();
+  if (!name || !email || !EMAIL_PATTERN.test(email)) {
+    return { status: 400, body: { error: 'Valid name and email are required.' } };
+  }
+
+  const company = cleanStr(rawBody.company ?? rawBody.district_name, 'Unassigned District', 180);
+  const jobTitle = cleanStr(rawBody.job_title ?? rawBody.title, '', 160);
+  const state = cleanStr(rawBody.state, '', 16).toUpperCase();
+  const source = cleanStr(rawBody.source, 'district-signal-bot', 120);
+  const notes = cleanStr(rawBody.notes, '', 1000);
+  const status = cleanStr(rawBody.status, 'QUALIFIED', 60);
+
+  const dsn = env.NEON_DATABASE_URL?.trim();
+  const db = dbOverride !== undefined ? dbOverride : dsn ? createNeonExecutor(dsn) : null;
+  if (!db) {
+    return {
+      status: 503,
+      body: { error: 'NEON_DATABASE_URL is not configured; cannot create lead.' },
+    };
+  }
+
+  try {
+    const existing = await db.query(
+      `SELECT id::text AS id FROM leads WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+      [email],
+    );
+
+    let crmId: string;
+    if (existing.length > 0 && existing[0].id) {
+      crmId = String(existing[0].id);
+      await db.query(
+        `UPDATE leads
+         SET name = COALESCE(NULLIF($2, ''), name),
+             employer = COALESCE(NULLIF($3, ''), employer),
+             job_title = COALESCE(NULLIF($4, ''), job_title),
+             state = COALESCE(NULLIF($5, ''), state),
+             signal = COALESCE(NULLIF($6, ''), signal)
+         WHERE id::text = $1`,
+        [crmId, name, company, jobTitle, state, notes],
+      );
+    } else {
+      const inserted = await db.query(
+        `INSERT INTO leads (name, email, email_status, status, state, employer, audience, job_title, signal, source_list)
+         VALUES ($1, $2, 'valid', $3, NULLIF($4, ''), NULLIF($5, ''), 'K-12', NULLIF($6, ''), NULLIF($7, ''), $8)
+         RETURNING id::text AS id`,
+        [name, email, status, state, company, jobTitle, notes, source],
+      );
+      crmId = String(inserted[0]?.id ?? '');
+    }
+
+    if (notes && crmId) {
+      await db
+        .query(
+          `INSERT INTO leadforce_activities (lead_id, activity_type, subject, body, send_requested, status)
+           VALUES ($1, 'note', 'Signal Context', $2, FALSE, 'logged')`,
+          [crmId, notes],
+        )
+        .catch(() => {});
+    }
+
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        id: crmId,
+        crm_id: crmId,
+        email,
+        status,
+      },
+    };
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'lead_create_failed',
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    return { status: 500, body: { error: 'Failed to create or update lead.' } };
+  }
+}
+
+export async function handleLeadUpdateStatus(
+  leadIdParam: string | null,
+  rawBody: unknown,
+  env: LeadforceApiEnv,
+  authHeader?: string | null,
+  dbOverride?: SqlExecutor | null,
+): Promise<ApiResult> {
+  const authError = await authorizeCrmMutation(env, authHeader);
+  if (authError) return authError;
+
+  if (!isPlainObject(rawBody)) {
+    return { status: 400, body: { error: 'Request body must be a JSON object.' } };
+  }
+
+  const leadId = cleanStr(leadIdParam ?? rawBody.lead_id ?? rawBody.crm_id, '', 120);
+  const status = cleanStr(rawBody.status, '', 80);
+  const note = cleanStr(rawBody.note, '', 1000);
+  if (!leadId || !status) {
+    return { status: 400, body: { error: 'lead_id and status are required.' } };
+  }
+
+  const dsn = env.NEON_DATABASE_URL?.trim();
+  const db = dbOverride !== undefined ? dbOverride : dsn ? createNeonExecutor(dsn) : null;
+  if (!db) {
+    return {
+      status: 503,
+      body: { error: 'NEON_DATABASE_URL is not configured; cannot update lead status.' },
+    };
+  }
+
+  try {
+    const updated = await db.query(
+      `UPDATE leads SET status = $2 WHERE id::text = $1 RETURNING id::text AS id`,
+      [leadId, status],
+    );
+    if (note) {
+      await db
+        .query(
+          `INSERT INTO leadforce_activities (lead_id, activity_type, subject, body, send_requested, status)
+           VALUES ($1, 'note', $2, $3, FALSE, 'logged')`,
+          [leadId, `Status: ${status}`, note],
+        )
+        .catch(() => {});
+    }
+
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        id: leadId,
+        updated: updated.length > 0,
+        status,
+      },
+    };
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'lead_status_update_failed',
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    return { status: 500, body: { error: 'Failed to update lead status.' } };
+  }
+}
+
+export async function handleActivityCreate(
+  rawBody: unknown,
+  env: LeadforceApiEnv,
+  authHeader?: string | null,
+  dbOverride?: SqlExecutor | null,
+): Promise<ApiResult> {
+  const authError = await authorizeCrmMutation(env, authHeader);
+  if (authError) return authError;
+
+  if (!isPlainObject(rawBody)) {
+    return { status: 400, body: { error: 'Request body must be a JSON object.' } };
+  }
+
+  const leadId = cleanStr(rawBody.lead_id ?? rawBody.crm_id, '', 120);
+  const activityType = cleanStr(rawBody.type ?? rawBody.activity_type, '', 40).toLowerCase();
+  const subject = cleanStr(rawBody.subject, '', 300);
+  const body = cleanStr(rawBody.body, '', 4000);
+  const sendRequested = rawBody.send === true;
+
+  if (!leadId || !activityType) {
+    return { status: 400, body: { error: 'lead_id and type are required.' } };
+  }
+
+  const dsn = env.NEON_DATABASE_URL?.trim();
+  const db = dbOverride !== undefined ? dbOverride : dsn ? createNeonExecutor(dsn) : null;
+  if (!db) {
+    return {
+      status: 503,
+      body: { error: 'NEON_DATABASE_URL is not configured; cannot log activity.' },
+    };
+  }
+
+  try {
+    const inserted = await db.query(
+      `INSERT INTO leadforce_activities (lead_id, activity_type, subject, body, send_requested, status)
+       VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), $5, 'logged')
+       RETURNING id::text AS id`,
+      [leadId, activityType, subject, body, sendRequested],
+    );
+
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        id: String(inserted[0]?.id ?? ''),
+        lead_id: leadId,
+        type: activityType,
+        // Leadforce logs activities only; email sending is handled by pipeline/Activepieces
+        sent: false,
+      },
+    };
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'activity_create_failed',
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    return { status: 500, body: { error: 'Failed to log activity.' } };
+  }
+}
+

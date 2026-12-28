@@ -1,0 +1,6 @@
+{
+  "name": "W4_reply_triage_booking",
+  "agent": "A4",
+  "trigger": "webhook",
+  "activepieces_flow": "F6 - Reply Handler / F7 - Bounce Handler"
+}
